@@ -18,10 +18,12 @@ type Props = {
   /* Appelé au clic sur « Ouvrir WhatsApp » : le serveur note l'envoi ou la relance */
   onOuvert: () => void;
   onCopie: (ok: boolean) => void;
+  /* Autre message que l'invitation (rappel de la carte d'engagement, prompt 11) */
+  titre?: string;
 };
 
 /* Envoi ou relance : le message est modifiable, puis WhatsApp s'ouvre avec le message prêt */
-export function FenetreWhatsApp({ ceo, relance, messageInitial, onFermer, onOuvert, onCopie }: Props) {
+export function FenetreWhatsApp({ ceo, relance, messageInitial, onFermer, onOuvert, onCopie, titre }: Props) {
   const [message, setMessage] = useState(messageInitial);
   const nom = `${ceo.prenom} ${ceo.nom}`.trim();
 
@@ -37,7 +39,7 @@ export function FenetreWhatsApp({ ceo, relance, messageInitial, onFermer, onOuve
   return (
     <Modal
       ouvert
-      titre={relance ? `Relancer ${nom}` : `Envoyer à ${nom}`}
+      titre={titre ?? (relance ? `Relancer ${nom}` : `Envoyer à ${nom}`)}
       onFermer={onFermer}
       pied={
         <>

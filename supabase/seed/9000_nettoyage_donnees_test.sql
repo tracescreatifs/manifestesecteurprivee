@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 9000_nettoyage_donnees_test.sql
 -- Supprime les données de test (CEO, invitations, signatures en ligne et sur place, commentaires, doléances,
--- consentements, personnes et entreprises de test) avant l'import de la vraie liste.
+-- cartes d'engagement, consentements, personnes et entreprises de test) avant l'import de la vraie liste.
 --
 -- MODE D'EMPLOI (SQL Editor de Supabase) :
 --   1. Vérifiez la liste des entreprises de test, à l'étape 1 ci-dessous.
@@ -14,7 +14,8 @@
 --      Le bucket imports garde les fichiers Word des versions du texte : ne pas y toucher (les versions restent).
 --
 -- À exécuter après les migrations 0007 et 0009 (ou avant : le script fonctionne dans tous les cas ;
--- sans la table des doléances, la ligne « Doléances » affiche 0).
+-- sans la table des doléances, la ligne « Doléances » affiche 0 ; sans la migration 0013, la ligne
+-- « Cartes d'engagement » affiche 0).
 -- Le journal n'est jamais modifié. Seules les entreprises de la liste sont supprimées.
 -- Si plus aucune signature n'existe après la suppression et qu'aucun accusé ne reste dans Storage, les références
 -- repartent de MSP-2026-0001 (sinon : supprimer les accusés listés, puis exécuter de nouveau avec confirmer = true).
@@ -94,6 +95,21 @@ begin
 end;
 $$;
 
+-- Cartes d'engagement (migration 0013) : celles des invitations de test et des signataires sur place de test,
+-- lues seulement si la table existe
+drop table if exists pg_temp.nettoyage_cartes;
+create temp table nettoyage_cartes (id uuid, entreprise_nom text);
+do $$
+begin
+  if to_regclass('public.cartes_engagement') is not null then
+    execute 'insert into nettoyage_cartes (id, entreprise_nom)
+             select c.id, c.entreprise_nom from public.cartes_engagement c
+             where c.invitation_id in (select id from nettoyage_invitations)
+                or c.signature_id in (select id from nettoyage_signatures)';
+  end if;
+end;
+$$;
+
 -- Fichiers du bucket exports (PDF du document final déposés lors d'un essai de publication) : avant l'envoi
 -- des liens, tout fichier de ce bucket est un essai. Lus seulement si le schéma storage existe.
 drop table if exists pg_temp.nettoyage_exports;
@@ -133,6 +149,11 @@ begin
   select confirmer into v_confirmer from nettoyage_parametres;
   if not v_confirmer then
     return;
+  end if;
+
+  -- Cartes d'engagement d'abord : elles sont rattachées aux invitations et aux signatures supprimées ensuite
+  if to_regclass('public.cartes_engagement') is not null then
+    execute 'delete from public.cartes_engagement where id in (select id from nettoyage_cartes)';
   end if;
 
   -- Une signature n'est jamais supprimée (trigger de la migration 0007), sauf ici : le trigger
@@ -192,6 +213,9 @@ from (
   union all
   select 6.5, 'Doléances', count(*), null
   from nettoyage_doleances
+  union all
+  select 6.6, 'Cartes d''engagement', count(*), string_agg(entreprise_nom, ', ' order by entreprise_nom)
+  from nettoyage_cartes
   union all
   select 7, 'Fichiers à supprimer à la main : bucket photos', count(photo_path), string_agg(photo_path, ', ')
   from nettoyage_personnes

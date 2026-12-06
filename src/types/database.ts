@@ -30,6 +30,8 @@ export type StatutCommentaire = "nouveau" | "retenu" | "integre" | "non_retenu";
 export type TypeActeur = "admin" | "ceo" | "systeme";
 /* Doléances (0009) : seul « recue » est utilisé au prompt 09a ; « publiee » et « masquee » serviront au prompt 09b */
 export type StatutDoleance = "recue" | "publiee" | "masquee";
+/* Carte d'engagement (0013), engagement 5 : politique d'intégrité « en place » ou « en cours d'adoption » */
+export type EtatIntegrite = "en_place" | "en_cours";
 /* Ordre des lignes de l'annexe (0010) */
 export type OrdreAnnexeBase = "entreprise" | "maillon" | "nom" | "date";
 
@@ -323,6 +325,8 @@ export type Database = {
           nom_document: string;
           nom_document_feminin: boolean;
           phrase_signatures: string;
+          /* Modèle du message « Rappeler la carte d'engagement » (0013) ; absent tant que 0013 n'est pas exécutée */
+          modele_rappel_carte?: string;
           cree_le: string;
           modifie_le: string;
         };
@@ -350,6 +354,7 @@ export type Database = {
           nom_document?: string;
           nom_document_feminin?: boolean;
           phrase_signatures?: string;
+          modele_rappel_carte?: string;
           cree_le?: string;
           modifie_le?: string;
         };
@@ -377,6 +382,7 @@ export type Database = {
           nom_document?: string;
           nom_document_feminin?: boolean;
           phrase_signatures?: string;
+          modele_rappel_carte?: string;
           cree_le?: string;
           modifie_le?: string;
         };
@@ -817,6 +823,75 @@ export type Database = {
           },
         ];
       };
+      /*
+        Migration 0013 : cartes d'engagement (annexe 2), une par invitation signée ou par signataire sur place.
+        Lues et saisies par les admins actifs (RLS) ; écrites par les fonctions enregistrer_carte_engagement (clé secrète)
+        et saisir_carte_engagement (session d'admin). Montants en FCFA (bigint, lus comme nombres).
+      */
+      cartes_engagement: {
+        Row: {
+          id: string;
+          manifeste_id: string;
+          invitation_id: string | null;
+          signature_id: string | null;
+          entreprise_nom: string;
+          secteur: string | null;
+          representant: string;
+          representant_fonction: string;
+          financement: boolean;
+          financement_montant: number | null;
+          capital: boolean;
+          capital_precision: string | null;
+          mutualisation: boolean;
+          mutualisation_precision: string | null;
+          emplois: boolean;
+          emplois_total: number | null;
+          emplois_femmes: number | null;
+          emplois_jeunes: number | null;
+          integrite: boolean;
+          integrite_etat: EtatIntegrite | null;
+          gestion_eau: boolean;
+          eau_pertes: boolean;
+          eau_reutilisation: boolean;
+          eau_solaire: boolean;
+          partage: boolean;
+          partage_precision: string | null;
+          capacites: boolean;
+          rse: boolean;
+          rse_montant: number | null;
+          groupes: boolean;
+          groupe_fonds_bleu: boolean;
+          groupe_contenu_local: boolean;
+          groupe_paiements: boolean;
+          attentes: string | null;
+          modele_version: string;
+          modele_libelles: Json;
+          auteur_type: "ceo" | "admin";
+          saisie_par: string | null;
+          cle_idempotence: string;
+          cree_le: string;
+          modifie_le: string;
+        };
+        /* Écriture par les fonctions seulement */
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "cartes_engagement_invitation_id_fkey";
+            columns: ["invitation_id"];
+            isOneToOne: true;
+            referencedRelation: "invitations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cartes_engagement_signature_id_fkey";
+            columns: ["signature_id"];
+            isOneToOne: true;
+            referencedRelation: "signatures";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       /* Migration 0005 : empreintes hachées et salées des inscriptions par le lien ouvert (serveur seulement) */
       inscriptions_ouvertes: {
         Row: { id: string; empreinte: string; cree_le: string };
@@ -1028,6 +1103,15 @@ export type Database = {
       };
       retirer_signataire_sur_place: {
         Args: { p_signature_id: string; p_admin_id: string };
+        Returns: Json;
+      };
+      /* Migration 0013, cartes d'engagement : p_carte est la carte en JSON (colonnes de la table), p_modele {version, libelles} */
+      enregistrer_carte_engagement: {
+        Args: { p_invitation_id: string; p_carte: Json; p_modele: Json; p_cle: string };
+        Returns: Json;
+      };
+      saisir_carte_engagement: {
+        Args: { p_invitation_id: string | null; p_signature_id: string | null; p_carte: Json; p_modele: Json; p_cle: string };
         Returns: Json;
       };
       /* Exécution révoquée pour anon et authenticated : SQL Editor uniquement */

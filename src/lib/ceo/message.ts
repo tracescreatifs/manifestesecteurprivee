@@ -46,6 +46,13 @@ export function modeleOrigine(n: NomDocument = NOM_PAR_DEFAUT): string {
   );
 }
 
+/*
+  Rappel de la carte d'engagement (prompt 11), identique à la valeur par défaut de manifestes.modele_rappel_carte
+  (migration 0013). Sert aussi de repli tant que la migration n'est pas exécutée, et au bouton « Revenir au modèle d'origine ».
+*/
+export const MODELE_RAPPEL_CARTE_ORIGINE =
+  "Bonjour {prenom},\n\nMerci d'avoir signé la *Déclaration d'Abu Dhabi*.\n\nPour la compléter, il vous reste à remplir votre carte d'engagement : elle précise les formes de soutien de votre entreprise au programme collectif. C'est rapide, avec votre lien personnel :\n{lien}\n\nJe reste à votre disposition sur ce numéro pour toute question.\n\n_Khadija Sall_\n_Coordinatrice de la Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
+
 /* Texte ajouté en tête d'une relance, sur sa propre ligne */
 export const PREFIXE_RELANCE = "*Petit rappel.*\n";
 

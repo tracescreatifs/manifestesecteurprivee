@@ -368,6 +368,41 @@ export async function enregistrerModeleMessage(saisie: { modele: string }): Prom
   return { ok: true };
 }
 
+/* ----- Réglages : modèle du rappel de la carte d'engagement (prompt 11, migration 0013) ----- */
+
+export async function enregistrerModeleRappelCarte(saisie: { modele: string }): Promise<ResultatAction> {
+  const acces = await exigerAdminActif();
+  if (!acces.ok) return acces;
+
+  /* Mêmes règles que le message d'invitation : {lien} obligatoire, 2 000 caractères au plus */
+  const donnees = schemaModele.safeParse(saisie);
+  if (!donnees.success) return { ok: false, erreur: donnees.error.issues[0]?.message ?? "Message invalide." };
+
+  const supabase = await creerClientServeur();
+  const { data: manifeste, error: erreurLecture } = await supabase
+    .from("manifestes")
+    .select("id, modele_rappel_carte")
+    .order("cree_le", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (erreurLecture) return { ok: false, erreur: "La carte d'engagement n'est pas encore installée : exécutez la migration 0013." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
+  if (manifeste.modele_rappel_carte === donnees.data.modele) return { ok: true };
+
+  const { error } = await supabase.from("manifestes").update({ modele_rappel_carte: donnees.data.modele }).eq("id", manifeste.id);
+  if (error) return { ok: false, erreur: "Le message n'a pas pu être enregistré. Réessayez." };
+
+  await journaliser({
+    acteurType: "admin",
+    acteurId: acces.admin.user_id,
+    action: "modele_rappel_carte_modifie",
+    cibleType: "manifeste",
+    cibleId: manifeste.id,
+  });
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
 /* ----- Réglages de la signature : date limite, validation automatique, numéro WhatsApp de la Task Force ----- */
 
 const schemaReglagesSignature = z.object({

@@ -4,12 +4,14 @@ import { AFaireMaintenant } from "@/components/admin/a-faire";
 import { ActualisationAuto } from "@/components/admin/actualisation-auto";
 import { ligneEtat, signaturesCloses } from "@/lib/admin/calculs";
 import { lireCadreAdmin, lireTableauDeBord } from "@/lib/admin/tableau-de-bord";
+import { lireStatistiquesCartes } from "@/lib/carte/admin";
 import { exigerSessionAdmin } from "@/lib/session-admin";
 import { creerClientServeur } from "@/lib/supabase/server";
 
 import {
   CarteActions,
   CarteAvantGel,
+  CarteCartesEngagement,
   CarteCloture,
   CarteDoleances,
   CarteParcours,
@@ -37,9 +39,13 @@ export default async function TableauDeBordAdmin() {
     );
   }
 
-  const cadre = await lireCadreAdmin(supabase, d.manifesteId);
-  const maintenant = new Date();
   const avantGel = d.statut === "redaction";
+  const [cadre, statistiquesCartes] = await Promise.all([
+    lireCadreAdmin(supabase, d.manifesteId),
+    /* Cartes d'engagement (prompt 11) : seulement après le gel, null sans la migration 0013 */
+    avantGel ? Promise.resolve(null) : lireStatistiquesCartes(supabase, d.manifesteId).catch(() => null),
+  ]);
+  const maintenant = new Date();
 
   return (
     <div className="grid gap-6">
@@ -66,6 +72,7 @@ export default async function TableauDeBordAdmin() {
             </>
           )}
           <CarteDoleances d={d} />
+          {avantGel ? null : <CarteCartesEngagement s={statistiquesCartes} />}
           <CarteActions d={d} maintenant={maintenant} />
         </div>
       </div>

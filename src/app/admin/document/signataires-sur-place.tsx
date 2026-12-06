@@ -1,9 +1,11 @@
 "use client";
 
-import { Camera, Pencil, PenTool, RotateCw, Trash2, UserPlus } from "lucide-react";
+import { Camera, ClipboardCheck, Download, Pencil, PenTool, RotateCw, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button, classesBouton } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import type { Carte } from "@/lib/carte/modele";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
@@ -11,7 +13,11 @@ import { preparerSignature } from "@/lib/document/image-signature";
 import { schemaSignataireSurPlace, SIGNATURE_IMAGE_TAILLE_MAX, type SaisieSurPlace } from "@/lib/document/regles";
 import type { SignataireSurPlace } from "@/lib/document/serveur";
 
+import { SaisieCarte, type CibleCarte } from "../ceo/saisie-carte";
 import { ajouterSignataireSurPlace, modifierSignataireSurPlace, retirerSignataireSurPlace } from "./actions";
+
+/* Carte d'engagement d'un signataire sur place, par identifiant de signature (prompt 11) */
+export type CartesSurPlace = Record<string, { carte: Carte; entreprise: string }>;
 
 /*
   Signataires sur place (cahier des charges, partie 8 ; prompt 08) : CEO qui ont signé à la main à Abu Dhabi,
@@ -33,11 +39,15 @@ export function SignatairesSurPlace({
   signataires,
   maillons,
   onMessage,
+  cartes,
 }: {
   signataires: SignataireSurPlace[];
   maillons: string[];
   onMessage: (texte: string, erreur?: boolean) => void;
+  /* null : migration 0013 absente, la carte d'engagement ne se propose pas */
+  cartes: CartesSurPlace | null;
 }) {
+  const [saisieCarte, setSaisieCarte] = useState<CibleCarte | null>(null);
   const [enCours, demarrer] = useTransition();
   const [formulaire, setFormulaire] = useState<Formulaire | null>(null);
   const [saisie, setSaisie] = useState<SaisieSurPlace>(VIDE);
@@ -138,7 +148,10 @@ export function SignatairesSurPlace({
       {signataires.length ? (
         <ul className="grid gap-2">
           {signataires.map((s) => (
-            <li key={s.id} className="grid gap-2 rounded-controle border border-filet p-3 min-[520px]:grid-cols-[96px_minmax(0,1fr)_auto] min-[520px]:items-center">
+            <li key={s.id} className={`grid gap-2 rounded-controle border border-filet p-3 min-[520px]:items-center ${
+                /* Avec la carte d'engagement (prompt 11), les actions passent sur leur propre ligne */
+                cartes ? "min-[520px]:grid-cols-[96px_minmax(0,1fr)]" : "min-[520px]:grid-cols-[96px_minmax(0,1fr)_auto]"
+              }`}>
               <div className="grid h-12 w-24 place-items-center rounded-md border border-filet bg-white">
                 {s.image ? (
                   // eslint-disable-next-line @next/next/no-img-element -- lien signé privé d'une heure
@@ -152,8 +165,44 @@ export function SignatairesSurPlace({
                 <span className="block text-[13px] text-texte-secondaire [overflow-wrap:anywhere]">
                   {s.fonction}, {s.entreprise}, {s.maillon}. <span className="tabular-nums">{s.reference}</span>
                 </span>
+                {cartes ? (
+                  <span className="mt-1 block">
+                    {cartes[s.id] ? <Chip variante="eau">Carte remplie</Chip> : <Chip>Carte d&apos;engagement non remplie</Chip>}
+                  </span>
+                ) : null}
               </div>
-              <div className="flex gap-1">
+              <div className={`flex flex-wrap gap-1 ${cartes ? "min-[520px]:col-span-2 min-[520px]:justify-end" : ""}`}>
+                {cartes ? (
+                  <Button
+                    variante="discret"
+                    className="min-h-11 px-3 text-[14px]"
+                    onClick={() =>
+                      setSaisieCarte({
+                        invitationId: null,
+                        signatureId: s.id,
+                        entreprise: cartes[s.id]?.entreprise ?? s.entreprise,
+                        representant: `${s.prenom} ${s.nom}`.trim(),
+                        fonction: s.fonction,
+                        carte: cartes[s.id]?.carte ?? null,
+                      })
+                    }
+                    aria-label={`${cartes[s.id] ? "Modifier la carte" : "Saisir la carte"} de ${s.prenom} ${s.nom}`}
+                  >
+                    {cartes[s.id] ? <Pencil aria-hidden="true" strokeWidth={1.75} /> : <ClipboardCheck aria-hidden="true" strokeWidth={1.75} />}
+                    {cartes[s.id] ? "Modifier la carte" : "Saisir la carte"}
+                  </Button>
+                ) : null}
+                {cartes?.[s.id] ? (
+                  <a
+                    href={`/admin/ceo/cartes/pdf?signature=${s.id}`}
+                    download
+                    className={classesBouton("discret", "min-h-11 px-3 text-[14px]")}
+                    aria-label={`Télécharger la carte de ${s.prenom} ${s.nom} (PDF)`}
+                  >
+                    <Download aria-hidden="true" strokeWidth={1.75} />
+                    Carte (PDF)
+                  </a>
+                ) : null}
                 <Button variante="discret" className="min-h-11 px-3 text-[14px]" onClick={() => ouvrir(s)} aria-label={`Modifier ${s.prenom} ${s.nom}`}>
                   <Pencil aria-hidden="true" strokeWidth={1.75} />
                   Modifier
@@ -169,6 +218,8 @@ export function SignatairesSurPlace({
       ) : (
         <p className="text-[14px] text-texte-secondaire">Aucun signataire sur place pour l&apos;instant.</p>
       )}
+
+      <SaisieCarte cible={saisieCarte} onFermer={() => setSaisieCarte(null)} onEnregistre={(m) => onMessage(m)} />
 
       <Modal
         ouvert={formulaire !== null}

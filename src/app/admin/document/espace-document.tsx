@@ -25,7 +25,7 @@ import {
 import type { Bloc } from "@/types/database";
 
 import { reglerAnnexe } from "./actions";
-import { SignatairesSurPlace } from "./signataires-sur-place";
+import { SignatairesSurPlace, type CartesSurPlace } from "./signataires-sur-place";
 
 /*
   Rubrique Document A4 (prompt 08, prototype 1-admin.html) : exactement ce qui sera imprimé,
@@ -66,9 +66,12 @@ export function EspaceDocument({
   donnees,
   maillons,
   affichagePdf,
+  cartesSurPlace,
 }: {
   donnees: DonneesDocument;
   maillons: string[];
+  /* Cartes d'engagement des signataires sur place, par signature (prompt 11) ; null sans la migration 0013 */
+  cartesSurPlace: CartesSurPlace | null;
   /* Mode PDF (prompt 10) : vue du dépôt et liens signés des images */
   affichagePdf: { vue: VuePdf; liens: { pages: string[][]; fond: string[] } } | null;
 }) {
@@ -316,7 +319,7 @@ export function EspaceDocument({
         <div className="grid min-w-0 gap-4">
           <ActualisationAuto lueLe={donnees.lueLe} />
           {donnees.disponible && peutGererSurPlace(donnees.statut) ? (
-            <SignatairesSurPlace signataires={donnees.surPlace} maillons={maillons} onMessage={afficher} />
+            <SignatairesSurPlace signataires={donnees.surPlace} maillons={maillons} onMessage={afficher} cartes={cartesSurPlace} />
           ) : null}
           {modePdf && affichagePdf && liensPdf.valeur ? (
             <ApercuPdf

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  ClipboardCheck,
   Copy,
   FileDown,
   Hourglass,
@@ -19,6 +20,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SignatureSvg } from "@/components/document/signature";
 import { Button, classesBouton } from "@/components/ui/button";
 import { useNomDocument } from "@/components/nom-document-contexte";
+import { PHRASE_CARTE } from "@/lib/carte/modele";
 import { lienPartageWhatsApp, lienWhatsApp, messageInvitationConfrere, messageMonLien } from "@/lib/ceo/message";
 import { duNom, leNom } from "@/lib/nom-document";
 import { formaterDateHeure } from "@/lib/dates";
@@ -74,6 +76,8 @@ type Props = {
   envoiEnAttente: boolean;
   barreReseau: "perdue" | "retablie" | null;
   onFiche: () => void;
+  /* Carte d'engagement (prompt 11) : étape suivante mise en avant après le moment de l'annexe ; absente sans la migration 0013 */
+  onCarte?: () => void;
 };
 
 const LIBELLES: Record<Champ, string> = {
@@ -370,6 +374,20 @@ export function ParcoursSignature(props: Props) {
             </Notice>
           ) : null}
         </div>
+        {jeton && props.onCarte ? (
+          <div className={`${CARTE} ring-1 ring-eau/25`}>
+            <h3 className="flex items-center gap-2 font-titre text-[19px] font-normal [&_svg]:size-[18px] [&_svg]:text-texte-secondaire">
+              <ClipboardCheck aria-hidden="true" strokeWidth={1.75} />
+              Votre carte d&apos;engagement
+            </h3>
+            <p className="text-texte-secondaire">{PHRASE_CARTE}</p>
+            <Button variante="principal" onClick={props.onCarte}>
+              <ClipboardCheck aria-hidden="true" strokeWidth={1.75} />
+              Remplir ma carte d&apos;engagement
+            </Button>
+            <p className="text-[13px] text-texte-secondaire">Facultative. Vous pourrez aussi la remplir plus tard depuis votre lien.</p>
+          </div>
+        ) : null}
         {jeton ? (
           <a className={classesBouton("secondaire")} href={`/s/${jeton}/accuse/pdf`} download={`Accuse-${s.reference}.pdf`}>
             <FileDown aria-hidden="true" strokeWidth={1.75} />
