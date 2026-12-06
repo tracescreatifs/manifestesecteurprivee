@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+import { duNom, leNom } from "@/lib/nom-document";
 import { MessageCircle, Shield, Wifi, WifiOff, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
@@ -142,6 +144,7 @@ export function BarreReseau({ etat }: { etat: "perdue" | "retablie" | null }) {
 
 /* Texte du prototype 2-ceo.html, complété pour les doléances (prompt 09a) */
 export function TexteConfidentialite() {
+  const nom = useNomDocument();
   return (
     <>
       <p>
@@ -150,12 +153,12 @@ export function TexteConfidentialite() {
         proposition de solution).
       </p>
       <p>
-        <strong>Pourquoi.</strong> Pour faire figurer votre signature dans l&apos;annexe du Manifeste et pour vous recontacter
+        <strong>Pourquoi.</strong> Pour faire figurer votre signature dans l&apos;annexe {duNom(nom)} et pour vous recontacter
         si vous l&apos;acceptez.
       </p>
       <p>
-        <strong>Qui le voit.</strong> Votre nom, votre fonction, votre entreprise et votre signature sont publiés avec le
-        Manifeste. Votre numéro et vos commentaires ne sont lus que par l&apos;équipe de rédaction. Votre photo n&apos;est
+        <strong>Qui le voit.</strong> Votre nom, votre fonction, votre entreprise et votre signature sont publiés avec{" "}
+        {leNom(nom)}. Votre numéro et vos commentaires ne sont lus que par l&apos;équipe de rédaction. Votre photo n&apos;est
         visible que selon les choix de votre fiche.
       </p>
       <p>

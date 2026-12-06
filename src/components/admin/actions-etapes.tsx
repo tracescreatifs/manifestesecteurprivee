@@ -4,7 +4,7 @@ import { BadgeCheck, CircleSlash, FileDown, FileUp, RotateCcw } from "lucide-rea
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { cloreSignatures, publierDocument, rouvrirSignatures } from "@/app/admin/document/actions";
+import { cloreSignatures, publierDocument, publierDocumentPdf, rouvrirSignatures } from "@/app/admin/document/actions";
 import { Button, classesBouton } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { formaterDateLimite } from "@/lib/ceo/message";
@@ -146,8 +146,75 @@ export function BoutonRouvrir({ aideId }: { aideId?: string }) {
   );
 }
 
-/* « Publier » (D25) : exporter le document complet en PDF, le déposer, puis publier. Sans retour. */
-export function BoutonPublier({ aideId }: { aideId?: string }) {
+/*
+  « Publier » en mode PDF (prompt 10, D138) : le document complet est assemblé et rangé par le serveur, sans dépôt
+  manuel. L'admin confirme avoir vérifié l'aperçu de la rubrique Document A4 (ou le PDF exporté).
+*/
+function BoutonPublierPdf({ aideId }: { aideId?: string }) {
+  const router = useRouter();
+  const [ouvert, setOuvert] = useState(false);
+  const [verifie, setVerifie] = useState(false);
+  const [erreur, setErreur] = useState<string>();
+  const [enCours, demarrer] = useTransition();
+
+  const publier = () =>
+    demarrer(async () => {
+      setErreur(undefined);
+      const r = await publierDocumentPdf();
+      if (!r.ok) return setErreur(r.erreur);
+      setOuvert(false);
+      router.refresh();
+    });
+
+  return (
+    <>
+      <Button variante="principal" aria-describedby={aideId} onClick={() => (setErreur(undefined), setVerifie(false), setOuvert(true))}>
+        <BadgeCheck aria-hidden="true" strokeWidth={1.75} />
+        Publier
+      </Button>
+      <Modal
+        ouvert={ouvert}
+        titre="Publier le document final"
+        onFermer={() => setOuvert(false)}
+        pied={
+          <>
+            <Button variante="discret" onClick={() => setOuvert(false)}>
+              Annuler
+            </Button>
+            <Button variante="principal" onClick={publier} disabled={!verifie || enCours}>
+              <BadgeCheck aria-hidden="true" strokeWidth={1.75} />
+              {enCours ? "Publication en cours" : "Publier"}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Le serveur assemble le document complet (les pages du PDF officiel et les pages de signatures), le range une seule fois,
+          puis le publie. Chaque CEO pourra le lire et le télécharger depuis son lien. La publication est définitive : plus de
+          réouverture, de réglages de l&apos;annexe ni de signataires sur place.
+        </p>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- route qui renvoie un fichier, pas une page */}
+        <a href="/admin/document/assemble/complet" className={classesBouton("secondaire", "w-fit")}>
+          <FileDown aria-hidden="true" strokeWidth={1.75} />
+          Télécharger le document complet pour le vérifier
+        </a>
+        <label className="flex min-h-11 items-start gap-2.5 text-[14.5px]">
+          <input type="checkbox" checked={verifie} onChange={(e) => setVerifie(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-eau" />
+          <span>J&apos;ai vérifié le document complet : les pages du PDF officiel et les pages de signatures.</span>
+        </label>
+        <Erreur texte={erreur} />
+      </Modal>
+    </>
+  );
+}
+
+/* « Publier » (D25) : exporter le document complet en PDF, le déposer, puis publier. Sans retour. En mode PDF : BoutonPublierPdf. */
+export function BoutonPublier({ aideId, modePdf = false }: { aideId?: string; modePdf?: boolean }) {
+  if (modePdf) return <BoutonPublierPdf aideId={aideId} />;
+  return <BoutonPublierWord aideId={aideId} />;
+}
+
+function BoutonPublierWord({ aideId }: { aideId?: string }) {
   const router = useRouter();
   const [ouvert, setOuvert] = useState(false);
   const [depot, setDepot] = useState<{ chemin: string; nom: string; taille: number } | null>(null);

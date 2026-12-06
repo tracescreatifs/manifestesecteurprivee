@@ -35,6 +35,8 @@ export default async function PageComparer({
   const avant = versions.find((v) => v.numero === de)!;
   const apres = versions.find((v) => v.numero === a)!;
 
+  const avantPdf = (avant as { format?: string }).format === "pdf";
+  const apresPdf = (apres as { format?: string }).format === "pdf";
   const { operations, resume } = aligner(
     { titre: avant.titre, sousTitre: avant.sous_titre ?? "", blocs: avant.blocs },
     { titre: apres.titre, sousTitre: apres.sous_titre ?? "", blocs: apres.blocs },
@@ -79,8 +81,17 @@ export default async function PageComparer({
       </form>
 
       <div className="grid max-w-[840px] gap-3">
-        <p className="text-[14px] text-texte-secondaire">{de === a ? "Les deux versions sont identiques." : resume.texte}</p>
-        {de !== a ? (
+        {/* Mode PDF (prompt 10) : un PDF officiel n'a pas de paragraphes à comparer */}
+        {avantPdf || apresPdf ? (
+          <p className="text-[14px] text-texte-secondaire">
+            {avantPdf && apresPdf
+              ? "Ces deux versions sont des PDF officiels : la comparaison paragraphe par paragraphe ne s'applique qu'aux versions importées depuis Word."
+              : "L'une de ces versions est un PDF officiel : la comparaison paragraphe par paragraphe ne s'applique qu'aux versions importées depuis Word."}
+          </p>
+        ) : (
+          <p className="text-[14px] text-texte-secondaire">{de === a ? "Les deux versions sont identiques." : resume.texte}</p>
+        )}
+        {de !== a && !avantPdf && !apresPdf ? (
           <Comparaison
             operations={operations}
             titre={{ avant: avant.titre, apres: apres.titre }}

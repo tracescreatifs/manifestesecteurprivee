@@ -7,12 +7,14 @@ import { z } from "zod";
 
 import { lireMaillons } from "@/lib/ceo/serveur";
 import {
+  cheminPdfFinal,
   dateDeReouverture,
   estJpeg,
   schemaSignataireSurPlace,
   SIGNATURE_IMAGE_TAILLE_MAX,
   type SaisieSurPlace,
 } from "@/lib/document/regles";
+import { produireDocumentPdf } from "@/lib/pdf/document";
 import { exigerAdminActif, type ResultatAction } from "@/lib/session-admin";
 import { LIGNES_PAR_PAGE, LIGNES_VIDES, ORDRES_ANNEXE } from "@/lib/signature/annexe";
 import { creerClientAdmin } from "@/lib/supabase/admin";
@@ -31,7 +33,7 @@ const rafraichir = () => revalidatePath("/", "layout");
 const MESSAGES: Record<string, string> = {
   acces_refuse: "Votre accès d'admin n'est plus actif.",
   introuvable: "Cet élément n'existe plus. Rechargez la page.",
-  statut_invalide: "Cette action n'est plus possible dans l'état actuel du Manifeste. Rechargez la page.",
+  statut_invalide: "Cette action n'est plus possible dans l'état actuel du document. Rechargez la page.",
   date_invalide: "Cette date est déjà passée. Choisissez une date à venir.",
   document_publie: "Le document est publié : plus rien ne change.",
   reglage_invalide: "Réglage invalide.",
@@ -68,7 +70,7 @@ export async function reglerAnnexe(entree: { ordre: string; parPage: number; lig
   const d = schemaReglages.safeParse(entree);
   if (!d.success) return { ok: false, erreur: MESSAGES.reglage_invalide };
   const id = await manifesteId();
-  if (!id) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!id) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   const { error } = await (await creerClientServeur()).rpc("regler_annexe", {
     p_manifeste_id: id,
     p_ordre: d.data.ordre as "entreprise",
@@ -86,7 +88,7 @@ export async function cloreSignatures(): Promise<ResultatAction> {
   const acces = await exigerAdminActif();
   if (!acces.ok) return acces;
   const id = await manifesteId();
-  if (!id) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!id) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   const { error } = await (await creerClientServeur()).rpc("clore_signatures", { p_manifeste_id: id });
   if (error) return { ok: false, erreur: message(error, "La clôture n'a pas pu être enregistrée. Réessayez.") };
   rafraichir();
@@ -99,7 +101,7 @@ export async function rouvrirSignatures(entree: { dateLimite: string }): Promise
   const d = dateDeReouverture(String(entree.dateLimite ?? ""), new Date());
   if (!d.ok) return { ok: false, erreur: d.erreur };
   const id = await manifesteId();
-  if (!id) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!id) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   const { error } = await (await creerClientServeur()).rpc("rouvrir_signatures", {
     p_manifeste_id: id,
     p_date_limite: d.date.toISOString(),
@@ -114,9 +116,39 @@ export async function publierDocument(entree: { chemin: string }): Promise<Resul
   if (!acces.ok) return acces;
   if (!/^document-final\/[A-Za-z0-9._-]+\.pdf$/.test(String(entree.chemin ?? ""))) return { ok: false, erreur: MESSAGES.pdf_introuvable };
   const id = await manifesteId();
-  if (!id) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!id) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   const { error } = await (await creerClientServeur()).rpc("publier_document", { p_manifeste_id: id, p_pdf_path: entree.chemin });
   if (error) return { ok: false, erreur: message(error, "La publication a échoué. Réessayez.") };
+  rafraichir();
+  return { ok: true };
+}
+
+/*
+  Publication en mode PDF (prompt 10, D138) : le document complet est assemblé sur le serveur, rangé une seule fois
+  dans le bucket privé exports (D25, jamais régénéré ensuite), puis publié. Aucun dépôt manuel.
+*/
+export async function publierDocumentPdf(): Promise<ResultatAction> {
+  const acces = await exigerAdminActif();
+  if (!acces.ok) return acces;
+  const supabase = await creerClientServeur();
+  const manifeste = await lireManifeste(supabase);
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
+  if (manifeste.statut !== "clos") return { ok: false, erreur: MESSAGES.statut_invalide };
+
+  const r = await produireDocumentPdf(supabase, "complet");
+  if (!r.ok) return { ok: false, erreur: r.erreur };
+  const chemin = cheminPdfFinal(new Date());
+  const { error: erreurDepot } = await creerClientAdmin()
+    .storage.from("exports")
+    .upload(chemin, r.octets, { contentType: "application/pdf", upsert: false });
+  if (erreurDepot) return { ok: false, erreur: "Le document assemblé n'a pas pu être enregistré. Réessayez." };
+
+  const { error } = await supabase.rpc("publier_document", { p_manifeste_id: manifeste.id, p_pdf_path: chemin });
+  if (error) {
+    /* Publication refusée : le fichier rangé pour rien est retiré */
+    await creerClientAdmin().storage.from("exports").remove([chemin]);
+    return { ok: false, erreur: message(error, "La publication a échoué. Réessayez.") };
+  }
   rafraichir();
   return { ok: true };
 }
@@ -161,7 +193,7 @@ export async function ajouterSignataireSurPlace(form: FormData): Promise<Resulta
   const f = await lireFormulaire(form, true);
   if (!f.ok) return f;
   const manifeste = await lireManifeste(await creerClientServeur());
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.statut !== "clos") return { ok: false, erreur: "Les signataires sur place s'ajoutent quand les signatures sont closes, avant la publication." };
 
   const chemin = await deposerImage(f.octets as Uint8Array);

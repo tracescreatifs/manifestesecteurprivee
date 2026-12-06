@@ -9,6 +9,7 @@ export type Json = string | number | boolean | null | { [cle: string]: Json | un
 /* ----- Énumérations ----- */
 
 export type StatutManifeste = "redaction" | "gele" | "clos" | "publie";
+export type FormatVersion = "word" | "pdf";
 export type TypeVersion = "redaction" | "correction_mineure";
 export type OrigineInvitation = "liste" | "lien_ouvert" | "parrainage";
 export type StatutEnvoi = "a_envoyer" | "envoye" | "ouvert" | "signe";
@@ -318,6 +319,10 @@ export type Database = {
           annexe_ordre: OrdreAnnexeBase;
           annexe_lignes_par_page: number;
           annexe_lignes_vides: number;
+          /* Nom du document (0012) : nom court, genre pour l'accord, phrase de la première page des signatures */
+          nom_document: string;
+          nom_document_feminin: boolean;
+          phrase_signatures: string;
           cree_le: string;
           modifie_le: string;
         };
@@ -342,6 +347,9 @@ export type Database = {
           annexe_ordre?: OrdreAnnexeBase;
           annexe_lignes_par_page?: number;
           annexe_lignes_vides?: number;
+          nom_document?: string;
+          nom_document_feminin?: boolean;
+          phrase_signatures?: string;
           cree_le?: string;
           modifie_le?: string;
         };
@@ -366,6 +374,9 @@ export type Database = {
           annexe_ordre?: OrdreAnnexeBase;
           annexe_lignes_par_page?: number;
           annexe_lignes_vides?: number;
+          nom_document?: string;
+          nom_document_feminin?: boolean;
+          phrase_signatures?: string;
           cree_le?: string;
           modifie_le?: string;
         };
@@ -390,6 +401,9 @@ export type Database = {
           blocs: Json;
           resume: Json | null;
           fichier_source_path: string | null;
+          /* Format du texte (0012) : word (blocs) ou pdf (dépôt décrit dans pdf) */
+          format: FormatVersion;
+          pdf: Json | null;
           cree_par: string | null;
           cree_le: string;
         };
@@ -403,6 +417,8 @@ export type Database = {
           blocs: Json;
           resume?: Json | null;
           fichier_source_path?: string | null;
+          format?: FormatVersion;
+          pdf?: Json | null;
           cree_par?: string | null;
           cree_le?: string;
         };
@@ -416,6 +432,8 @@ export type Database = {
           blocs?: Json;
           resume?: Json | null;
           fichier_source_path?: string | null;
+          format?: FormatVersion;
+          pdf?: Json | null;
           cree_par?: string | null;
           cree_le?: string;
         };
@@ -640,6 +658,8 @@ export type Database = {
           invitation_id: string;
           manifeste_version_id: string;
           bloc_id: string | null;
+          /* Numéro de page commentée, mode PDF (0012) */
+          page: number | null;
           texte: string;
           statut: StatutCommentaire;
           note_admin: string | null;
@@ -653,6 +673,7 @@ export type Database = {
           invitation_id: string;
           manifeste_version_id: string;
           bloc_id?: string | null;
+          page?: number | null;
           texte: string;
           statut?: StatutCommentaire;
           note_admin?: string | null;
@@ -666,6 +687,7 @@ export type Database = {
           invitation_id?: string;
           manifeste_version_id?: string;
           bloc_id?: string | null;
+          page?: number | null;
           texte?: string;
           statut?: StatutCommentaire;
           note_admin?: string | null;

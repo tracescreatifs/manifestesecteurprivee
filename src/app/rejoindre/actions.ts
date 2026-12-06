@@ -18,7 +18,7 @@ import { creerClientAdmin } from "@/lib/supabase/admin";
 */
 
 const MESSAGES: Record<CodeInscription, string> = {
-  pas_ouvert: "Le Manifeste n'est pas encore ouvert à la signature.",
+  pas_ouvert: "La signature n'est pas encore ouverte.",
   signatures_closes: "Les signatures sont closes.",
   lien_en_pause: "Les inscriptions sont momentanément en pause.",
   limite_atteinte:

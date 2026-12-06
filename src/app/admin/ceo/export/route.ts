@@ -29,7 +29,7 @@ export async function GET() {
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return NextResponse.json({ ok: false, erreur: "Le Manifeste n'existe pas encore en base." }, { status: 409 });
+  if (!manifeste) return NextResponse.json({ ok: false, erreur: "Le document n'existe pas encore en base." }, { status: 409 });
 
   const [{ data: signatures, error }, { data: versions }] = await Promise.all([
     supabase.from("signatures").select("*").eq("manifeste_id", manifeste.id).order("signe_le", { ascending: true }),

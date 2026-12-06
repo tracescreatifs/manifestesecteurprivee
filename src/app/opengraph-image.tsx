@@ -3,21 +3,28 @@ import { join } from "node:path";
 
 import { ImageResponse } from "next/og";
 
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
+
 /*
   Image d'aperçu quand un lien du site est partagé (WhatsApp notamment).
   WhatsApp la recadre en carré au centre : l'essentiel tient dans le carré central de 630 x 630
-  (la goutte, « Manifeste » en Fraunces, le filet or, « Abu Dhabi, décembre 2026 »).
-  Le titre complet reste dans les métadonnées (texte alternatif, og:title).
+  (la goutte, le nom du document, le filet or, « Décembre 2026 »). Le nom vient des Réglages (D135), lu à chaque
+  demande ; il est écrit en Gelasio (police libre du document, alphabet latin complet), le sous-ensemble Fraunces
+  ne couvrant que les lettres de « Manifeste ». Le titre complet reste dans les métadonnées (og:title).
 */
-export const alt = "Manifeste du secteur privé sénégalais de l'eau et de l'assainissement";
+export const dynamic = "force-dynamic";
+export const alt = "Aperçu du document du secteur privé sénégalais de l'eau et de l'assainissement";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function ImageApercu() {
-  const [fraunces, jost] = await Promise.all([
-    readFile(join(process.cwd(), "src/assets/polices/Fraunces-Regular-sous-ensemble.ttf")),
+  const [gelasio, jost, nom] = await Promise.all([
+    readFile(join(process.cwd(), "src/assets/polices/Gelasio-Regular-latin.ttf")),
     readFile(join(process.cwd(), "src/assets/polices/Jost-Regular-sous-ensemble.ttf")),
+    lireNomDocumentPublic(),
   ]);
+  /* Taille du nom selon sa longueur : il tient sur deux lignes au plus dans le carré central */
+  const taille = nom.court.length <= 10 ? 108 : nom.court.length <= 18 ? 80 : 64;
 
   return new ImageResponse(
     (
@@ -58,18 +65,30 @@ export default async function ImageApercu() {
               <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />
             </svg>
           </div>
-          <div style={{ marginTop: 36, fontFamily: "Fraunces", fontSize: 108, lineHeight: 1, color: "#14212B", letterSpacing: -1 }}>
-            Manifeste
+          <div
+            style={{
+              marginTop: 36,
+              fontFamily: "Gelasio",
+              fontSize: taille,
+              lineHeight: 1.1,
+              color: "#14212B",
+              textAlign: "center",
+              maxWidth: 600,
+              display: "flex",
+              justifyContent: "center",
+            }}
+          >
+            {nom.court}
           </div>
           <div style={{ marginTop: 36, width: 140, height: 4, background: "#C2A14D" }} />
-          <div style={{ marginTop: 30, fontFamily: "Jost", fontSize: 32, color: "#5B6670" }}>Abu Dhabi, décembre 2026</div>
+          <div style={{ marginTop: 30, fontFamily: "Jost", fontSize: 32, color: "#5B6670" }}>Décembre 2026</div>
         </div>
       </div>
     ),
     {
       ...size,
       fonts: [
-        { name: "Fraunces", data: fraunces, style: "normal", weight: 400 },
+        { name: "Gelasio", data: gelasio, style: "normal", weight: 400 },
         { name: "Jost", data: jost, style: "normal", weight: 400 },
       ],
     },

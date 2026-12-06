@@ -28,7 +28,7 @@ export async function rechercherAdmin(q: unknown): Promise<ResultatAction<{ resu
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
 
   const [{ data: invitations }, doleances, themes] = await Promise.all([
     supabase

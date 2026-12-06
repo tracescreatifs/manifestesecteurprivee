@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { PHOTO_TAILLE_MAX, TEXTES_CHOIX } from "@/lib/signature/fiche";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
+import { PHOTO_TAILLE_MAX, textesChoix } from "@/lib/signature/fiche";
 import { invitationDuJeton, JETON_VALIDE, lireChoix } from "@/lib/signature/serveur";
 import { creerClientAdmin } from "@/lib/supabase/admin";
 
@@ -84,7 +85,7 @@ export async function DELETE(_requete: Request, { params }: { params: Promise<{ 
       personne_id: invitation.personneId as string,
       type: "photo_communication",
       accorde: false,
-      texte: TEXTES_CHOIX.photo_communication,
+      texte: textesChoix(await lireNomDocumentPublic()).photo_communication,
       source: "fiche",
     });
   }

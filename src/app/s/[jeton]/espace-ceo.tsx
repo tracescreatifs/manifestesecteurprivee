@@ -28,9 +28,11 @@ import { DocumentA4 } from "@/components/document/document-a4";
 import { DrapeauOndulant } from "@/components/drapeau";
 import { Marque } from "@/components/marque";
 import { Button, classesBouton } from "@/components/ui/button";
-import { formaterDateLimite, formaterDateLimiteComplete, lienPartageWhatsApp, MANIFESTE_GRAS } from "@/lib/ceo/message";
+import { documentGras, formaterDateLimite, formaterDateLimiteComplete, lienPartageWhatsApp } from "@/lib/ceo/message";
+import { accord, ceNom, LeNom, leNom, leTitre, pronom, type NomDocument } from "@/lib/nom-document";
+import { FournisseurNomDocument } from "@/components/nom-document-contexte";
 import { formaterDateHeure } from "@/lib/dates";
-import { mentionAutresSignataires, type LigneAnnexeA4 } from "@/lib/signature/annexe";
+import { mentionAutresSignataires, paginerAnnexe, type LigneAnnexeA4 } from "@/lib/signature/annexe";
 import { garderEnAttente, INTERVALLE_RENVOI, lireEnAttente, oublierEnAttente, type EnvoiEnAttente } from "@/lib/signature/attente";
 import { debutParcours } from "@/lib/signature/parcours";
 import { schemaSaisie } from "@/lib/signature/saisie";
@@ -43,6 +45,7 @@ import { commenter, marquerOuvert, retirerMaSignature, signerManifeste } from ".
 import { BarreReseau, EXPEDITEUR, Feuille, LiensPied } from "./commun";
 import { CarteDoleances } from "./doleances";
 import { FicheCeo } from "./fiche";
+import { LecteurPdf } from "./lecteur-pdf";
 import { InviterConfrere, ParcoursSignature, type EnvoiSignature, type Signee } from "./parcours-signature";
 
 /*
@@ -66,10 +69,11 @@ const stockage = () => {
 };
 
 /*
-  Partage après la publication : le nom du Manifeste, sans lien (le lien personnel donnerait accès à l'espace du CEO,
+  Partage après la publication : le nom du document, sans lien (le lien personnel donnerait accès à l'espace du CEO,
   à sa fiche et à ses doléances) et sans donnée personnelle (D113).
 */
-const MESSAGE_PARTAGE = `Le ${MANIFESTE_GRAS} a été présenté à Abu Dhabi, avec l'annexe des entreprises signataires.`;
+const messagePartage = (n: NomDocument) =>
+  `${documentGras(n, "Le")} a été ${accord(n, "présenté")} à Abu Dhabi, avec l'annexe des entreprises signataires.`;
 
 type Props = {
   jeton: string | null;
@@ -86,6 +90,8 @@ type Props = {
 export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, rejoindre, doleances }: Props) {
   const router = useRouter();
   const version = espace.version;
+  /* Nom du document (D135) : jamais écrit en dur, toujours accordé */
+  const nom = espace.nom;
   const ouvert = espace.etat === "ouvert";
   const saisieComplete = useMemo(
     () => schemaSaisie(espace.maillons.map((m) => m.libelle)).safeParse(espace.saisieInitiale).success,
@@ -93,7 +99,8 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
   );
   const [vue, setVue] = useState<Vue>("lecture");
   const [focus, setFocus] = useState<string | null>(null);
-  const [feuille, setFeuille] = useState<{ blocId: string | null } | null>(null);
+  /* Commentaire en cours : sur un paragraphe (mode Word), sur une page du PDF officiel (prompt 10), ou général */
+  const [feuille, setFeuille] = useState<{ blocId: string | null; page?: { pdf: number; numero: number } } | null>(null);
   const [texteCommentaire, setTexteCommentaire] = useState("");
   const [erreurCommentaire, setErreurCommentaire] = useState<string>();
   const [envoiCommentaire, setEnvoiCommentaire] = useState(false);
@@ -235,10 +242,27 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
   }, [espace.annexe, signeeLocale]);
   const autresLignes = useMemo(() => espace.annexe.filter((l) => !l.moi), [espace.annexe]);
 
-  const ouvrirCommentaire = (blocId: string | null) => {
+  /* Mode PDF (prompt 10) : pages de signatures, avec les mêmes règles que l'annexe A4 (D75, D134) */
+  const pdf = version?.pdf ?? null;
+  const reduite = espace.autresSignataires !== null;
+  const signaturesPdf = useMemo(() => {
+    const reglages = reduite || rejoindre ? { ...espace.reglagesAnnexe, lignesVides: 0 as const } : espace.reglagesAnnexe;
+    const lignes = rejoindre ? [] : lignesAnnexe;
+    return {
+      pages: paginerAnnexe(lignes, reglages),
+      parPage: reglages.parPage,
+      phrase: espace.phraseSignatures,
+      mention: reduite && !rejoindre ? mentionAutresSignataires(espace.autresSignataires ?? 0, lignesAnnexe.length > 0) : null,
+    };
+  }, [reduite, rejoindre, espace.reglagesAnnexe, espace.phraseSignatures, espace.autresSignataires, lignesAnnexe]);
+  /* Numéro, dans le document, d'une page du PDF officiel (les pages de signatures s'insèrent à sa place) */
+  const numeroDansDocument = (page: number) =>
+    pdf && page > pdf.pageSignatures ? page - 1 + signaturesPdf.pages.length : page;
+
+  const ouvrirCommentaire = (blocId: string | null, page?: { pdf: number; numero: number }) => {
     setTexteCommentaire("");
     setErreurCommentaire(undefined);
-    setFeuille({ blocId });
+    setFeuille({ blocId, page });
   };
 
   const envoyerCommentaire = async () => {
@@ -247,7 +271,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
     if (texte.length < 2) return setErreurCommentaire("Écrivez au moins deux caractères.");
     setEnvoiCommentaire(true);
     try {
-      const r = await commenter({ jeton, texte, blocId: feuille.blocId });
+      const r = await commenter({ jeton, texte, blocId: feuille.blocId, page: feuille.page?.pdf ?? null });
       if (!r.ok) return setErreurCommentaire(r.erreur);
       setCommentaires((c) => [...c, r.commentaire]);
       setFeuille(null);
@@ -465,7 +489,12 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           return (
             <li key={c.id} className="grid gap-1 border-t border-filet pt-3 first:border-t-0 first:pt-0">
               <span className="text-[12.5px] text-texte-secondaire">
-                {bloc ? `« ${extrait(texteBrut(bloc.html), 70)} »` : "Sur l'ensemble du texte"}, le {formaterDateHeure(c.creeLe)}
+                {c.page !== null
+                  ? `Sur la page ${numeroDansDocument(c.page)}`
+                  : bloc
+                    ? `« ${extrait(texteBrut(bloc.html), 70)} »`
+                    : "Sur l'ensemble du texte"}
+                , le {formaterDateHeure(c.creeLe)}
               </span>
               <p className="text-[14.5px] whitespace-pre-line [overflow-wrap:anywhere]">{c.texte}</p>
             </li>
@@ -509,7 +538,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
     <>
       <header className="barre-fixe fixed inset-x-0 top-0 z-20 hidden h-16 items-center gap-3 border-b border-filet px-10 min-[760px]:flex">
         <span className="min-w-0 flex-1">
-          <Marque taille="compacte" />
+          <Marque nom={nom.court} taille="compacte" />
         </span>
         {ouvert && !signature && !refus ? (
           <span className="inline-flex shrink-0 items-center gap-2 text-[13px] leading-snug text-texte-secondaire [&_svg]:size-4 [&_svg]:shrink-0">
@@ -522,7 +551,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
         ) : null}
       </header>
       <header className="px-5 pt-4 min-[760px]:hidden">
-        <Marque taille="compacte" />
+        <Marque nom={nom.court} taille="compacte" />
       </header>
     </>
   );
@@ -581,18 +610,19 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
             <p className="mt-4 text-[16px] leading-[1.55] text-texte-secondaire">
               {signature
                 ? "Merci pour votre signature. Vous pouvez relire le texte, retrouver votre accusé et compléter votre fiche."
-                : "Voici le Manifeste qui sera présenté à Abu Dhabi. Lisez-le, puis signez-le. Vous pouvez aussi laisser un commentaire à l'équipe de rédaction."}
+                : `Voici ${leNom(nom)} qui sera ${accord(nom, "présenté")} à Abu Dhabi. Lisez-${pronom(nom)}, puis signez-${pronom(nom)}. Vous pouvez aussi laisser un commentaire à l'équipe de rédaction.`}
             </p>
           </div>
         ) : (
           <div className="flow-root">
             {drapeauAccueil}
             <h1 className="font-titre text-[28px] leading-[1.15] font-normal">
-              Le Manifeste du secteur privé sénégalais de l&apos;eau et de l&apos;assainissement
+              {leTitre(nom).charAt(0).toUpperCase() + leTitre(nom).slice(1)}
             </h1>
+            {nom.sousTitre ? <p className="mt-2 font-titre text-[17px] leading-snug text-texte-secondaire">{nom.sousTitre}</p> : null}
             <p className="mt-4 text-[16px] leading-[1.55] text-texte-secondaire">
-              Vous dirigez une entreprise sénégalaise de l&apos;eau ou de l&apos;assainissement ? Lisez ce Manifeste, présenté à
-              Abu Dhabi, et signez-le au nom de votre entreprise.
+              Vous dirigez une entreprise sénégalaise de l&apos;eau ou de l&apos;assainissement ? Lisez {ceNom(nom)}, {accord(nom, "présenté")} à
+              Abu Dhabi, et signez-{pronom(nom)} au nom de votre entreprise.
             </p>
           </div>
         )}
@@ -622,7 +652,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           <div className="hidden gap-2 min-[760px]:grid">
             <Button id="bouton-signer-ordinateur" variante="principal" className="min-h-[52px] text-[16px]" onClick={() => setParcours(true)}>
               <PenTool aria-hidden="true" strokeWidth={1.75} />
-              Signer le Manifeste
+              Signer {leNom(nom)}
             </Button>
             <p className="text-[13px] text-texte-secondaire">
               Trois étapes : vos informations, votre signature, la vérification. Environ deux minutes.
@@ -667,7 +697,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
                 {signature && prenom ? `Merci, ${prenom}` : prenom ? `Bonjour ${prenom},` : "Bonjour,"}
               </h1>
               <p className="mt-4 text-[16px] leading-[1.55] text-texte-secondaire">
-                Le Manifeste a été présenté à Abu Dhabi. Voici le document final, avec l&apos;annexe des entreprises signataires
+                {LeNom(nom)} a été {accord(nom, "présenté")} à Abu Dhabi. Voici le document final, avec l&apos;annexe des entreprises signataires
                 {signature ? ", dont la vôtre" : ""}.
               </p>
             </div>
@@ -682,7 +712,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
                   Télécharger le document final
                 </a>
               ) : null}
-              <a className={classesBouton("secondaire")} href={lienPartageWhatsApp(MESSAGE_PARTAGE)} target="_blank" rel="noopener noreferrer">
+              <a className={classesBouton("secondaire")} href={lienPartageWhatsApp(messagePartage(nom))} target="_blank" rel="noopener noreferrer">
                 <Share2 aria-hidden="true" strokeWidth={1.75} />
                 Partager sur WhatsApp
               </a>
@@ -697,6 +727,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
   }
 
   return (
+    <FournisseurNomDocument nom={nom}>
     <div data-ambiance="ceo" className="min-h-dvh bg-papier text-encre">
       {entete}
       {!parcours ? (
@@ -709,9 +740,26 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           {colonne}
         </aside>
         <div className="grid min-w-0 content-start gap-4 min-[760px]:order-1">
-          {bascule}
-          {vue === "lecture" ? lecture : pageA4}
-          {vue === "lecture" && version ? (
+          {pdf ? (
+            <LecteurPdf
+              jeton={jeton}
+              pdf={pdf}
+              signatures={signaturesPdf}
+              peutCommenter={peutCommenter}
+              onCommenter={(page, numero) => ouvrirCommentaire(null, { pdf: page, numero })}
+            />
+          ) : (
+            <>
+              {bascule}
+              {vue === "lecture" ? lecture : pageA4}
+            </>
+          )}
+          {pdf && ouvert && !peutCommenter && !espace.identifie && !refus ? (
+            <p className="text-[13px] text-texte-secondaire">
+              Vous pourrez commenter le texte dès que vous aurez indiqué votre nom, à la première étape de la signature.
+            </p>
+          ) : null}
+          {!pdf && vue === "lecture" && version ? (
             peutCommenter ? (
               <p className="text-[13px] text-texte-secondaire">
                 <span className="min-[760px]:hidden">Touchez un paragraphe pour le commenter.</span>
@@ -751,7 +799,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
               ) : null}
               <Button id="bouton-signer-telephone" variante="principal" onClick={() => setParcours(true)}>
                 <PenTool aria-hidden="true" strokeWidth={1.75} />
-                Signer le Manifeste
+                Signer {leNom(nom)}
               </Button>
             </>
           )}
@@ -772,7 +820,9 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           </div>
         }
       >
-        {blocCommente ? (
+        {feuille?.page ? (
+          <p className="text-[13px] text-texte-secondaire">Commentaire sur la page {feuille.page.numero}.</p>
+        ) : blocCommente ? (
           <p className="rounded-lg bg-[#F6F2E8] px-3 py-2 text-[14px] text-texte-secondaire italic">
             « {extrait(texteBrut(blocCommente.html))} »
           </p>
@@ -902,5 +952,6 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
         ) : null}
       </div>
     </div>
+    </FournisseurNomDocument>
   );
 }

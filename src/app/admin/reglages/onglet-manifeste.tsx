@@ -9,8 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Toast, useToast } from "@/components/ui/toast";
 import { formaterDateLimite } from "@/lib/ceo/message";
 import { formaterTelephone } from "@/lib/ceo/normaliser";
+import { auNom, duNom, LeNom, leNom, accord, type NomDocument } from "@/lib/nom-document";
 
-import { enregistrerClotureDoleances, enregistrerConsentement, enregistrerGoogleDoc, enregistrerReglagesSignature } from "./actions";
+import {
+  enregistrerClotureDoleances,
+  enregistrerConsentement,
+  enregistrerGoogleDoc,
+  enregistrerNomDocument,
+  enregistrerReglagesSignature,
+} from "./actions";
 
 type Props = {
   googleDocUrl: string;
@@ -22,6 +29,8 @@ type Props = {
   consentementVerrouille: boolean;
   /* Clôture des doléances (0009) ; null tant que la migration n'est pas exécutée */
   clotureDoleances: string | null;
+  /* Nom du document (0012) ; null tant que la migration n'est pas exécutée */
+  nom: (NomDocument & { phrase: string; publie: boolean }) | null;
 };
 
 /* Valeur d'un champ datetime-local : l'heure de Dakar est l'heure UTC */
@@ -36,7 +45,7 @@ function apercuDate(saisie: string): string | null {
 
 const PANNEAU = "grid gap-3 rounded-carte bg-surface shadow-douce p-6";
 
-/* Onglet Manifeste : signature (date limite, validation automatique, numéro de la Task Force), consentement, rédaction */
+/* Onglet Document : nom du document, signature (date limite, validation automatique, numéro de la Task Force), consentement, rédaction */
 export function OngletManifeste(props: Props) {
   const { message, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
@@ -45,7 +54,29 @@ export function OngletManifeste(props: Props) {
   const apercu = apercuDate(saisieDate);
   const [saisieCloture, setSaisieCloture] = useState(props.clotureDoleances ? versSaisieDate(props.clotureDoleances) : "");
   const apercuCloture = apercuDate(saisieCloture);
-  const [erreurs, setErreurs] = useState<{ signature?: string; consentement?: string; googleDoc?: string; doleances?: string }>({});
+  const [erreurs, setErreurs] = useState<{ signature?: string; consentement?: string; googleDoc?: string; doleances?: string; nom?: string }>(
+    {},
+  );
+  const [saisieNom, setSaisieNom] = useState(props.nom?.court ?? "");
+  const [feminin, setFeminin] = useState(props.nom?.feminin ?? false);
+  const apercuNom: NomDocument = { court: saisieNom.trim() || "…", feminin, titre: "", sousTitre: "" };
+
+  const enregistrerNom = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    demarrer(async () => {
+      const r = await enregistrerNomDocument({
+        nom: saisieNom,
+        feminin,
+        titre: String(form.get("titreComplet") ?? ""),
+        sousTitre: String(form.get("sousTitre") ?? ""),
+        phrase: String(form.get("phraseSignatures") ?? ""),
+      });
+      if (!r.ok) return setErreurs((x) => ({ ...x, nom: r.erreur }));
+      setErreurs((x) => ({ ...x, nom: undefined }));
+      afficher("Nom du document enregistré");
+    });
+  };
 
   const enregistrerSignature = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -96,6 +127,89 @@ export function OngletManifeste(props: Props) {
 
   return (
     <div className="grid gap-4">
+      <section className={PANNEAU}>
+        <h3 className="font-titre text-xl font-normal">Nom du document</h3>
+        {props.nom === null ? (
+          <p className="text-[14px] text-texte-secondaire">
+            Ce réglage apparaît après l&apos;exécution de supabase/migrations/0012_document_pdf.sql.
+          </p>
+        ) : props.nom.publie ? (
+          <>
+            <dl className="grid gap-2 text-[14.5px]">
+              <div>
+                <dt className="text-[13px] text-texte-secondaire">Nom</dt>
+                <dd>{props.nom.court}</dd>
+              </div>
+              <div>
+                <dt className="text-[13px] text-texte-secondaire">Titre complet</dt>
+                <dd>{props.nom.titre}</dd>
+              </div>
+            </dl>
+            <p className="flex items-start gap-2 text-[13px] text-texte-secondaire [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
+              <Lock aria-hidden="true" strokeWidth={1.75} />
+              Le document est publié : son nom ne change plus.
+            </p>
+          </>
+        ) : (
+          <form onSubmit={enregistrerNom} className="grid gap-4" noValidate>
+            <p className="text-[13px] text-texte-secondaire">
+              Utilisé partout : marque, espace CEO, messages WhatsApp, accusé de signature, aperçu des liens, noms des fichiers.
+            </p>
+            <Field id="nom-document" libelle="Nom du document" aide="Nom court, sans article." className="max-w-[420px]">
+              <Input id="nom-document" name="nomDocument" required maxLength={80} value={saisieNom} onChange={(e) => setSaisieNom(e.target.value)} />
+            </Field>
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 text-[14.5px] font-medium">Article</legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-1">
+                {[
+                  { valeur: true, libelle: "la (féminin)" },
+                  { valeur: false, libelle: "le (masculin)" },
+                ].map((o) => (
+                  <label key={String(o.valeur)} className="flex min-h-11 cursor-pointer items-center gap-2 text-[14.5px]">
+                    <input type="radio" name="genre" checked={feminin === o.valeur} onChange={() => setFeminin(o.valeur)} className="size-4 accent-eau" />
+                    {o.libelle}
+                  </label>
+                ))}
+              </div>
+              <p aria-live="polite" className="text-[13px] text-texte-secondaire">
+                Aperçu : « Signer {leNom(apercuNom)} », « Retour {auNom(apercuNom)} », « L&apos;annexe {duNom(apercuNom)} »,
+                « {LeNom(apercuNom)} {accord(apercuNom, "présenté")} à Abu Dhabi ».
+              </p>
+            </fieldset>
+            <Field id="titre-complet" libelle="Titre complet" aide="En tête de l'espace CEO, de l'accueil et en pied de l'accusé.">
+              <Input id="titre-complet" name="titreComplet" required maxLength={200} defaultValue={props.nom.titre} />
+            </Field>
+            <Field id="sous-titre" libelle="Sous-titre (facultatif)">
+              <Input id="sous-titre" name="sousTitre" maxLength={300} defaultValue={props.nom.sousTitre} />
+            </Field>
+            <Field
+              id="phrase-signatures"
+              libelle="Phrase des pages de signatures (facultatif)"
+              aide="Sous le titre « Les signataires », sur la première page de signatures."
+            >
+              <textarea
+                id="phrase-signatures"
+                name="phraseSignatures"
+                defaultValue={props.nom.phrase}
+                maxLength={300}
+                className="min-h-[72px] w-full resize-y rounded-controle border border-filet-fort bg-surface p-3 text-[15px] outline-none focus:border-eau focus:shadow-[0_0_0_3px_var(--color-eau-doux)]"
+              />
+            </Field>
+            {erreurs.nom ? (
+              <p role="alert" className="text-[13px] text-erreur">
+                {erreurs.nom}
+              </p>
+            ) : null}
+            <div>
+              <Button type="submit" variante="principal" disabled={enCours}>
+                <Save aria-hidden="true" strokeWidth={1.75} />
+                Enregistrer
+              </Button>
+            </div>
+          </form>
+        )}
+      </section>
+
       <section className={PANNEAU}>
         <h3 className="font-titre text-xl font-normal">Signature</h3>
         <form onSubmit={enregistrerSignature} className="grid gap-4" noValidate>
@@ -287,7 +401,7 @@ export function OngletManifeste(props: Props) {
           </div>
         </form>
         <p className="text-[13px] text-texte-secondaire">
-          Le titre et le sous-titre viennent du document importé (styles Titre et Sous-titre).
+          En mode Word, le titre et le sous-titre de la page A4 viennent du document importé (styles Titre et Sous-titre).
         </p>
       </section>
       <Toast message={message} />

@@ -66,7 +66,7 @@ async function preparer(lignes: LigneSaisie[]) {
 async function creerCeo(lignes: LigneSaisie[]): Promise<{ ok: true; nombre: number } | { ok: false; erreur: string }> {
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
 
   const preparees = await preparer(lignes);
   /* Deux essais : un jeton ou un code en double (improbable) fait échouer toute l'opération */
@@ -237,7 +237,7 @@ export async function enregistrerEnvoi(saisie: { invitationId: string; relance: 
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   /* Les liens ne sont actifs qu'à partir du gel (règle 11), et plus d'envoi après la clôture */
   if (manifeste.statut === "redaction") return { ok: false, erreur: "Gelez le texte avant d'envoyer les liens." };
   if (manifeste.statut !== "gele") return { ok: false, erreur: "Les signatures sont closes : plus d'envoi possible." };
@@ -350,7 +350,7 @@ export async function basculerLienOuvert(saisie: { actif: boolean }): Promise<Re
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
 
   const { error } = await supabase
     .from("manifestes")

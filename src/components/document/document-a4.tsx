@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+
 import { FileText } from "lucide-react";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -25,7 +27,6 @@ import type { Bloc } from "@/types/database";
 
 export type PartieDocument = "complet" | "texte" | "annexe";
 
-const PIED = "Manifeste du secteur privé sénégalais de l'eau et de l'assainissement";
 const LARGEUR_MESURE = 800;
 const HAUTEUR_MESURE = (LARGEUR_MESURE * 297) / 210;
 
@@ -182,7 +183,8 @@ export function DocumentA4({
     return () => observateur.disconnect();
   }, [zoom, mise]);
   const numeros = useMemo(() => numerosDesPoints(blocs), [blocs]);
-  const pied = `${PIED}${brouillon ? " · Proposition" : ""}`;
+  /* Pied : titre complet du document en cours (D135) */
+  const pied = `${useNomDocument().titre.replace(/\s*\n\s*/g, " ")}${brouillon ? " · Proposition" : ""}`;
 
   /* Répartition des blocs dans les pages (algorithme du prototype) */
   const paginer = useCallback(() => {

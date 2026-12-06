@@ -16,7 +16,9 @@ import {
   lireChoix,
   lireSignatureActive,
 } from "@/lib/signature/serveur";
-import { TEXTES_CHOIX, type ChoixFiche } from "@/lib/signature/fiche";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
+import { donneesPdf } from "@/lib/pdf/serveur";
+import { textesChoix, type ChoixFiche } from "@/lib/signature/fiche";
 import { etatCampagne, signer, type Champ, type CodeErreur, type SignatureEnregistree } from "@/lib/signature/regles";
 import { schemaSaisie, schemaTrace } from "@/lib/signature/saisie";
 import { creerClientAdmin } from "@/lib/supabase/admin";
@@ -34,9 +36,9 @@ type Echec = { ok: false; erreur: string };
 
 const MESSAGES: Record<CodeErreur, string> = {
   lien_invalide: "Ce lien n'est pas valide.",
-  pas_ouvert: "Le Manifeste n'est pas encore ouvert à la signature.",
+  pas_ouvert: "La signature n'est pas encore ouverte.",
   signatures_closes: "Les signatures sont closes.",
-  deja_signe: "Vous avez déjà signé le Manifeste.",
+  deja_signe: "Vous avez déjà signé.",
   cle_invalide: "La signature n'a pas pu être enregistrée. Rechargez la page, puis réessayez.",
   aucune_version: "Le texte n'est pas disponible. Réessayez dans quelques minutes.",
   signature_refusee: "Votre signature n'a pas été retenue : ce lien ne permet plus de signer.",
@@ -130,15 +132,22 @@ const schemaCommentaire = z.object({
     .min(2, "Écrivez au moins deux caractères.")
     .max(1000, "Votre commentaire est trop long (1 000 caractères au plus)."),
   blocId: z.string().max(64).nullable(),
+  /* Mode PDF (prompt 10) : page du PDF officiel commentée */
+  page: z.number().int().min(1).max(500).nullable(),
 });
 
 export type ResultatCommentaire =
-  | { ok: true; commentaire: { id: string; blocId: string | null; texte: string; creeLe: string } }
+  | { ok: true; commentaire: { id: string; blocId: string | null; page: number | null; texte: string; creeLe: string } }
   | Echec;
 
-export async function commenter(entree: { jeton: string; texte: string; blocId: string | null }): Promise<ResultatCommentaire> {
+export async function commenter(entree: {
+  jeton: string;
+  texte: string;
+  blocId: string | null;
+  page?: number | null;
+}): Promise<ResultatCommentaire> {
   if (!schemaJeton.safeParse(entree.jeton).success) return { ok: false, erreur: MESSAGES.lien_invalide };
-  const donnees = schemaCommentaire.safeParse({ texte: entree.texte, blocId: entree.blocId });
+  const donnees = schemaCommentaire.safeParse({ texte: entree.texte, blocId: entree.blocId, page: entree.page ?? null });
   if (!donnees.success) return { ok: false, erreur: donnees.error.issues[0]?.message ?? "Commentaire invalide." };
 
   const invitation = await invitationDuJeton(entree.jeton);
@@ -153,7 +162,8 @@ export async function commenter(entree: { jeton: string; texte: string; blocId: 
     supabase.from("manifestes").select("statut, date_limite").eq("id", invitation.manifesteId).single(),
     supabase
       .from("manifeste_versions")
-      .select("id, blocs")
+      /* Toutes les colonnes : format et pdf (0012) n'existent pas avant la migration */
+      .select("*")
       .eq("manifeste_id", invitation.manifesteId)
       .order("numero", { ascending: false })
       .limit(1)
@@ -170,6 +180,12 @@ export async function commenter(entree: { jeton: string; texte: string; blocId: 
   if (blocId && !blocs.some((b) => b.id === blocId)) {
     return { ok: false, erreur: "Ce passage n'existe plus dans le texte. Rechargez la page." };
   }
+  /* La page commentée doit exister dans le PDF officiel de la version courante (jamais sa page de signatures) */
+  const page = donnees.data.page;
+  const pdf = donneesPdf(version);
+  if (page !== null && (!pdf || page > pdf.nombrePages || page === pdf.pageSignatures || blocId)) {
+    return { ok: false, erreur: "Cette page n'existe plus dans le texte. Rechargez la page." };
+  }
 
   /* Au plus 30 commentaires par heure et par lien ; un double clic ne crée pas deux commentaires */
   const { data: recents } = await supabase
@@ -179,8 +195,15 @@ export async function commenter(entree: { jeton: string; texte: string; blocId: 
     .gte("cree_le", new Date(Date.now() - 3600 * 1000).toISOString())
     .order("cree_le", { ascending: false });
   const dernier = recents?.[0];
-  if (dernier && dernier.texte === donnees.data.texte && dernier.bloc_id === blocId && Date.now() - new Date(dernier.cree_le).getTime() < 60 * 1000) {
-    return { ok: true, commentaire: { id: dernier.id, blocId: dernier.bloc_id, texte: dernier.texte, creeLe: dernier.cree_le } };
+  const pageDe = (c: object) => (c as { page?: number | null }).page ?? null;
+  if (
+    dernier &&
+    dernier.texte === donnees.data.texte &&
+    dernier.bloc_id === blocId &&
+    pageDe(dernier) === page &&
+    Date.now() - new Date(dernier.cree_le).getTime() < 60 * 1000
+  ) {
+    return { ok: true, commentaire: { id: dernier.id, blocId: dernier.bloc_id, page, texte: dernier.texte, creeLe: dernier.cree_le } };
   }
   if ((recents?.length ?? 0) >= LIMITE_COMMENTAIRES_PAR_HEURE) {
     return { ok: false, erreur: "Vous avez envoyé beaucoup de commentaires en une heure. Réessayez un peu plus tard." };
@@ -193,12 +216,13 @@ export async function commenter(entree: { jeton: string; texte: string; blocId: 
       manifeste_version_id: version.id,
       bloc_id: blocId,
       texte: donnees.data.texte,
+      ...(page !== null ? { page } : {}),
     })
     .select("id, bloc_id, texte, cree_le")
     .single();
   if (error || !cree) return { ok: false, erreur: "Le commentaire n'a pas pu être envoyé. Réessayez." };
 
-  return { ok: true, commentaire: { id: cree.id, blocId: cree.bloc_id, texte: cree.texte, creeLe: cree.cree_le } };
+  return { ok: true, commentaire: { id: cree.id, blocId: cree.bloc_id, page, texte: cree.texte, creeLe: cree.cree_le } };
 }
 
 /* ----- Retirer sa signature (et première moitié de « Refaire ») ----- */
@@ -302,6 +326,7 @@ export async function enregistrerFiche(entree: { jeton: string; choix: ChoixFich
   }
 
   /* Chaque changement ajoute une ligne, avec le texte exact présenté (jamais de modification) */
+  const textes = textesChoix(await lireNomDocumentPublic());
   const { error } = await creerClientAdmin()
     .from("consentements")
     .insert(
@@ -309,7 +334,7 @@ export async function enregistrerFiche(entree: { jeton: string; choix: ChoixFich
         personne_id: invitation.personneId as string,
         type,
         accorde: voulus[type],
-        texte: TEXTES_CHOIX[type],
+        texte: textes[type],
         source: "fiche",
       })),
     );

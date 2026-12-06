@@ -1,12 +1,14 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+
 import { RotateCcw, Save } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { ApercuWhatsApp } from "@/components/apercu-whatsapp";
 import { Button } from "@/components/ui/button";
 import { Toast, useToast } from "@/components/ui/toast";
-import { MODELE_ORIGINE, lienPersonnel, remplirModele } from "@/lib/ceo/message";
+import { lienPersonnel, modeleOrigine, remplirModele } from "@/lib/ceo/message";
 
 import { enregistrerModeleMessage } from "./actions";
 
@@ -14,6 +16,8 @@ type Props = { modele: string; dateLimite: string; siteUrl: string };
 
 /* Onglet Messages : le modèle du message WhatsApp envoyé aux CEO */
 export function OngletMessages({ modele, dateLimite, siteUrl }: Props) {
+  /* Modèle d'origine, avec le nom du document en cours (D135) */
+  const origine = modeleOrigine(useNomDocument());
   const { message, afficher } = useToast();
   const [texte, setTexte] = useState(modele);
   const [erreur, setErreur] = useState<string>();
@@ -73,7 +77,7 @@ export function OngletMessages({ modele, dateLimite, siteUrl }: Props) {
           <Save aria-hidden="true" strokeWidth={1.75} />
           Enregistrer
         </Button>
-        <Button variante="discret" onClick={() => setTexte(MODELE_ORIGINE)} disabled={texte === MODELE_ORIGINE}>
+        <Button variante="discret" onClick={() => setTexte(origine)} disabled={texte === origine}>
           <RotateCcw aria-hidden="true" strokeWidth={1.75} />
           Revenir au modèle d&apos;origine
         </Button>

@@ -37,7 +37,7 @@ export async function creerVersion(saisie: { fichier: string; correctionMineure:
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.statut !== "redaction" && manifeste.statut !== "gele") {
     return { ok: false, erreur: "Les signatures sont closes : le texte ne peut plus être modifié." };
   }
@@ -127,7 +127,7 @@ export async function restaurerVersion(saisie: { numero: number }): Promise<Resu
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.statut !== "redaction") {
     return { ok: false, erreur: "Le texte est gelé : une version ne peut plus être restaurée." };
   }
@@ -160,6 +160,8 @@ export async function restaurerVersion(saisie: { numero: number }): Promise<Resu
       blocs: source.blocs,
       resume: { ...resume, texte: `Restauration de la version ${source.numero}` } as unknown as Json,
       fichier_source_path: source.fichier_source_path,
+      /* Mode PDF (prompt 10) : le dépôt de la version restaurée est repris tel quel (colonnes de 0012) */
+      ...("format" in source ? { format: source.format, pdf: source.pdf } : {}),
       cree_par: acces.admin.user_id,
     })
     .select("id")
@@ -187,7 +189,7 @@ export async function gelerTexte(saisie: { confirme: boolean }): Promise<Resulta
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.statut !== "redaction") return { ok: false, erreur: "Le texte est déjà gelé." };
 
   const courante = await lireVersionCourante(supabase, manifeste.id);
@@ -220,7 +222,7 @@ export async function revenirEnRedaction(): Promise<ResultatAction> {
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.statut !== "gele") return { ok: false, erreur: "Le texte n'est pas gelé." };
   if (await lienDejaEnvoye(supabase, manifeste.id)) {
     return { ok: false, erreur: "Des liens ont déjà été envoyés aux CEO : le texte ne peut plus revenir en rédaction." };

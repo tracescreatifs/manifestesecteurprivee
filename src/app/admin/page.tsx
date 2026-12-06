@@ -32,7 +32,7 @@ export default async function TableauDeBordAdmin() {
   if (!d) {
     return (
       <p role="alert" className="text-erreur">
-        Le Manifeste n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
+        Le document n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
       </p>
     );
   }

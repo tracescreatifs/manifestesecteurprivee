@@ -360,7 +360,7 @@ export function lireDocx(octets: Uint8Array): ResultatLecture {
   if (!titres.length) {
     bloquants.push({
       niveau: "bloquant",
-      message: "Aucun paragraphe au style « Titre » : le titre du Manifeste est introuvable. Appliquez le style « Titre » au titre dans le Google Doc.",
+      message: "Aucun paragraphe au style « Titre » : le titre du document est introuvable. Appliquez le style « Titre » au titre dans le Google Doc.",
     });
   }
   if (!blocs.length) {
@@ -387,7 +387,7 @@ export function lireDocx(octets: Uint8Array): ResultatLecture {
     });
   }
   if (images) {
-    suite.push({ niveau: "info", message: `${pluriel(images, "image ignorée", "images ignorées")} : le Manifeste n'en contient pas.` });
+    suite.push({ niveau: "info", message: `${pluriel(images, "image ignorée", "images ignorées")} : le document n'en contient pas.` });
   }
   if (tableaux) {
     suite.push({

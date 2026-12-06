@@ -28,6 +28,8 @@ export type DonneesAccuse = {
   maillon: string;
   trace: TraceSignature | null;
   texteConsentement: string;
+  /* Titre complet du document (D135), en sujet et en pied de page */
+  document: string;
 };
 
 const LARGEUR = 595.28;
@@ -95,9 +97,9 @@ export async function genererAccusePdf(d: DonneesAccuse): Promise<Uint8Array> {
     ),
   );
   doc.setTitle(`Accusé de signature ${d.reference}`);
-  doc.setSubject("Manifeste du secteur privé sénégalais de l'eau et de l'assainissement");
-  doc.setProducer("Plateforme du Manifeste");
-  doc.setCreator("Plateforme du Manifeste");
+  doc.setSubject(d.document);
+  doc.setProducer("Plateforme de signature");
+  doc.setCreator("Plateforme de signature");
   doc.setLanguage("fr-FR");
 
   const page = doc.addPage([LARGEUR, HAUTEUR]);
@@ -188,7 +190,7 @@ export async function genererAccusePdf(d: DonneesAccuse): Promise<Uint8Array> {
   /* Pied de page */
   const taillePied = 1.15 * U;
   const yPied = MARGE_BAS;
-  page.drawText("Manifeste du secteur privé sénégalais de l'eau et de l'assainissement", {
+  page.drawText(lisible(d.document, sans), {
     x: MARGE_X,
     y: yPied,
     size: taillePied,

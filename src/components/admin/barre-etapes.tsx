@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 
 import { formaterDateLimite } from "@/lib/ceo/message";
+import { duNom, type NomDocument } from "@/lib/nom-document";
 import type { StatutManifeste } from "@/types/database";
 
 import { BoutonClore, BoutonPublier, BoutonRouvrir } from "./actions-etapes";
@@ -20,6 +21,8 @@ function etatEtape(statut: StatutManifeste, i: number): "fait" | "courant" | "a_
 }
 
 type Props = {
+  /* Nom du document (D135) */
+  nom: NomDocument;
   statut: StatutManifeste;
   /* Numéro de la version courante (null : aucune version importée) */
   versionCourante: number | null;
@@ -29,6 +32,8 @@ type Props = {
   datePassee: boolean;
   annexe: number;
   aVerifier: number;
+  /* Version courante au format PDF (prompt 10) : publication sans dépôt manuel */
+  modePdf?: boolean;
 };
 
 /* Identifiant du texte d'aide de l'étape, relié au bouton d'action par aria-describedby */
@@ -41,7 +46,7 @@ const AIDE_ID = "aide-etape";
   L'aide de l'étape : bouton d'information et bulle sur ordinateur (la barre tient sur une ligne),
   petit texte sous l'action sur téléphone.
 */
-export function BarreEtapes({ statut, versionCourante, admin, dateLimite, datePassee, annexe, aVerifier }: Props) {
+export function BarreEtapes({ nom, statut, versionCourante, admin, dateLimite, datePassee, annexe, aVerifier, modePdf = false }: Props) {
   const action =
     statut === "redaction" && versionCourante !== null ? (
       <BoutonGel numero={versionCourante} aideId={AIDE_ID} />
@@ -50,7 +55,7 @@ export function BarreEtapes({ statut, versionCourante, admin, dateLimite, datePa
     ) : statut === "clos" ? (
       <>
         <BoutonRouvrir aideId={AIDE_ID} />
-        <BoutonPublier aideId={AIDE_ID} />
+        <BoutonPublier aideId={AIDE_ID} modePdf={modePdf} />
       </>
     ) : null;
   const indication =
@@ -75,7 +80,7 @@ export function BarreEtapes({ statut, versionCourante, admin, dateLimite, datePa
       }
     >
       <div className="flex items-center justify-between gap-x-3 gap-y-2 min-[820px]:flex-wrap">
-        <ol aria-label="Étapes du Manifeste" className="flex min-w-0 flex-nowrap items-center gap-1 min-[400px]:gap-1.5">
+        <ol aria-label={`Étapes ${duNom(nom)}`} className="flex min-w-0 flex-nowrap items-center gap-1 min-[400px]:gap-1.5">
           {ETAPES.map((libelle, i) => {
             const etat = etatEtape(statut, i);
             return (

@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+
 import { Building2, Check, CheckCheck, Copy, MessageCircle, RotateCcw, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 
@@ -66,6 +68,7 @@ export function OngletVerifier({
   /* Adresse publique, pour le lien personnel du message de validation */
   siteUrl: string | null;
 }) {
+  const nomDocument = useNomDocument();
   const { message, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
   const [vue, setVue] = useState<"a_traiter" | "traites">(
@@ -133,7 +136,7 @@ export function OngletVerifier({
           {valide.telephone && siteUrl ? (
             <a
               className={classesBouton("secondaire", "min-h-10 px-3 text-[14px]")}
-              href={lienWhatsApp(valide.telephone, messageValidation(valide.prenom, lienPersonnel(siteUrl, valide.jeton)))}
+              href={lienWhatsApp(valide.telephone, messageValidation(valide.prenom, lienPersonnel(siteUrl, valide.jeton), nomDocument))}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -151,7 +154,7 @@ export function OngletVerifier({
           {valide.telephone && siteUrl ? (
             <div className="grid basis-full gap-1.5">
               <p className="text-[13px] text-texte-secondaire">Aperçu dans WhatsApp</p>
-              <ApercuWhatsApp message={messageValidation(valide.prenom, lienPersonnel(siteUrl, valide.jeton))} fond="surface" />
+              <ApercuWhatsApp message={messageValidation(valide.prenom, lienPersonnel(siteUrl, valide.jeton), nomDocument)} fond="surface" />
             </div>
           ) : null}
         </div>

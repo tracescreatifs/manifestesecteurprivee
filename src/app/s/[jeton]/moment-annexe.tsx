@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+import { duNom } from "@/lib/nom-document";
 import { useLayoutEffect, useRef } from "react";
 
 import { SignatureSvg, traceSure } from "@/components/document/signature";
@@ -52,6 +54,7 @@ export function MomentAnnexe({
   /* Annexe réduite (D134) : aucune ligne voisine, seulement « et N autres signataires » sous sa ligne */
   autresSignataires?: number | null;
 }) {
+  const nom = useNomDocument();
   const mention = autresSignataires === null ? null : mentionAutresSignataires(autresSignataires, true);
   const liste = trierAnnexe([...autres, moi], "entreprise");
   const i = liste.indexOf(moi);
@@ -59,7 +62,7 @@ export function MomentAnnexe({
 
   return (
     <div
-      aria-label="Votre ligne dans l'annexe du Manifeste"
+      aria-label={`Votre ligne dans l'annexe ${duNom(nom)}`}
       role="group"
       className="w-full rounded-md bg-white px-4 pt-4 pb-2 text-left font-doc-sans text-doc-texte shadow-[0_1px_2px_rgba(20,33,43,0.06),0_12px_32px_rgba(20,33,43,0.10)] min-[760px]:px-6 min-[760px]:pt-5 min-[760px]:pb-3"
     >

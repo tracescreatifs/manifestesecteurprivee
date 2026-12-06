@@ -4,7 +4,8 @@ import { Camera, Save, Trash2, UserRound } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { PHOTO_COTE, TEXTES_CHOIX, type ChoixFiche } from "@/lib/signature/fiche";
+import { useNomDocument } from "@/components/nom-document-contexte";
+import { PHOTO_COTE, textesChoix, type ChoixFiche } from "@/lib/signature/fiche";
 
 import { enregistrerFiche } from "./actions";
 import { Feuille } from "./commun";
@@ -46,6 +47,8 @@ export function FicheCeo({
   choixInitiaux: ChoixFiche;
   onEnregistree: (message: string) => void;
 }) {
+  /* Textes des accords, avec le nom du document : les mêmes sont enregistrés par le serveur (D135) */
+  const textes = textesChoix(useNomDocument());
   const [photo, setPhoto] = useState(photoInitiale);
   const [choix, setChoix] = useState(choixInitiaux);
   const [occupe, setOccupe] = useState(false);
@@ -170,7 +173,7 @@ export function FicheCeo({
             onChange={(e) => setChoix((c) => ({ ...c, [type]: e.target.checked }))}
             className="mt-0.5 size-5 shrink-0 accent-eau"
           />
-          <span>{TEXTES_CHOIX[type]}</span>
+          <span>{textes[type]}</span>
         </label>
       ))}
       <p className="text-[13px] text-texte-secondaire">Chaque choix est indépendant. Vous pouvez le modifier à tout moment depuis ce lien.</p>

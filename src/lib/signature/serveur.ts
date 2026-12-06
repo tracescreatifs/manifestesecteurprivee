@@ -2,6 +2,9 @@ import "server-only";
 
 import { estTrace } from "@/lib/ceo/serveur";
 import { liensImages } from "@/lib/document/serveur";
+import { nomDocument, type NomDocument } from "@/lib/nom-document";
+import { vuePdf, type VuePdf } from "@/lib/pdf/modele";
+import { donneesPdf } from "@/lib/pdf/serveur";
 import { annexeReduite, masquerAnnexe, reduireAnnexe, reglagesDuManifeste, type ReglagesAnnexe } from "@/lib/signature/annexe";
 import type { ChoixFiche } from "@/lib/signature/fiche";
 import { formaterTelephone, normaliserNomEntreprise } from "@/lib/ceo/normaliser";
@@ -72,7 +75,8 @@ export type SignatureCeo = {
   validee: boolean;
 };
 
-export type CommentaireCeo = { id: string; blocId: string | null; texte: string; creeLe: string };
+/* page : commentaire sur une page du PDF officiel (prompt 10) ; blocId : sur un paragraphe (mode Word) */
+export type CommentaireCeo = { id: string; blocId: string | null; page: number | null; texte: string; creeLe: string };
 
 export type EspaceCeo = {
   etat: EtatCampagne;
@@ -83,10 +87,13 @@ export type EspaceCeo = {
   saisieInitiale: Saisie;
   saisieListe: Partial<Record<Champ, string>> | null;
   maillons: { libelle: string; description: string }[];
-  version: { numero: number; titre: string; sousTitre: string; blocs: Bloc[] } | null;
+  /* pdf : version au format PDF (prompt 10), lue en images ; sinon le texte en blocs (mode Word) */
+  version: { numero: number; titre: string; sousTitre: string; blocs: Bloc[]; pdf: VuePdf | null } | null;
   texteConsentement: string;
   whatsappTaskForce: string | null;
   signature: SignatureCeo | null;
+  /* Nom du document (D135) */
+  nom: NomDocument;
   annexe: LigneAnnexe[];
   /* Annexe réduite (D134) : nombre des autres signataires, dont rien d'autre n'est envoyé ; null : annexe complète */
   autresSignataires: number | null;
@@ -104,6 +111,8 @@ export type EspaceCeo = {
   reglagesAnnexe: ReglagesAnnexe;
   /* Document final publié et son PDF stocké (D25) : bouton « Télécharger le document final » */
   documentFinal: boolean;
+  /* Mode PDF (prompt 10) : phrase de la première page de signatures */
+  phraseSignatures: string;
 };
 
 type InvitationLue = {
@@ -194,6 +203,12 @@ export async function lireWhatsappTaskForce(): Promise<string | null> {
   return data?.whatsapp_task_force ?? null;
 }
 
+/* Version au format PDF : ce que le navigateur reçoit (jamais les chemins du stockage) */
+function vuePdfOuNull(version: { format?: string | null; pdf?: unknown }): VuePdf | null {
+  const pdf = donneesPdf(version);
+  return pdf ? vuePdf(pdf) : null;
+}
+
 export async function lireEspace(jeton: string): Promise<EspaceCeo | null> {
   const inv = await lireInvitation(jeton);
   if (!inv) return null;
@@ -208,12 +223,14 @@ export async function lireEspace(jeton: string): Promise<EspaceCeo | null> {
   ] = await Promise.all([
       supabase
         .from("manifestes")
-        .select("statut, date_limite, texte_consentement, whatsapp_task_force, clos_le, pdf_final_path")
+        /* Toutes les colonnes : la page reste utilisable avant les migrations récentes (nom du document, 0012) */
+        .select("*")
         .eq("id", inv.manifeste_id)
         .single(),
       supabase
         .from("manifeste_versions")
-        .select("numero, titre, sous_titre, blocs")
+        /* Toutes les colonnes : format et pdf (0012) n'existent pas avant la migration */
+        .select("*")
         .eq("manifeste_id", inv.manifeste_id)
         .order("numero", { ascending: false })
         .limit(1)
@@ -229,7 +246,7 @@ export async function lireEspace(jeton: string): Promise<EspaceCeo | null> {
         .order("signe_le", { ascending: true }),
       supabase
         .from("commentaires")
-        .select("id, bloc_id, texte, cree_le")
+        .select("*")
         .eq("invitation_id", inv.id)
         .order("cree_le", { ascending: true }),
     ]);
@@ -342,6 +359,7 @@ export async function lireEspace(jeton: string): Promise<EspaceCeo | null> {
           titre: version.titre,
           sousTitre: version.sous_titre ?? "",
           blocs: Array.isArray(version.blocs) ? (version.blocs as unknown as Bloc[]) : [],
+          pdf: vuePdfOuNull(version),
         }
       : null,
     texteConsentement: manifeste.texte_consentement,
@@ -362,6 +380,7 @@ export async function lireEspace(jeton: string): Promise<EspaceCeo | null> {
           validee: mienne.validee,
         }
       : null,
+    nom: nomDocument(manifeste),
     annexe,
     autresSignataires,
     photoUrl: photo.data?.signedUrl ?? null,
@@ -371,7 +390,14 @@ export async function lireEspace(jeton: string): Promise<EspaceCeo | null> {
     closDepuis: etat === "clos" || etat === "publie" ? (manifeste.clos_le ?? manifeste.date_limite) : null,
     reglagesAnnexe: reglagesDuManifeste(reglages),
     documentFinal: manifeste.statut === "publie" && Boolean(manifeste.pdf_final_path),
-    commentaires: (commentaires ?? []).map((c) => ({ id: c.id, blocId: c.bloc_id, texte: c.texte, creeLe: c.cree_le })),
+    phraseSignatures: (manifeste as { phrase_signatures?: string }).phrase_signatures ?? "",
+    commentaires: (commentaires ?? []).map((c) => ({
+      id: c.id,
+      blocId: c.bloc_id,
+      page: (c as { page?: number | null }).page ?? null,
+      texte: c.texte,
+      creeLe: c.cree_le,
+    })),
   };
 }
 
@@ -549,7 +575,8 @@ export type PageRejoindre = {
   etat: EtatCampagne;
   lienActif: boolean;
   dateLimite: string;
-  version: { numero: number; titre: string; sousTitre: string; blocs: Bloc[] } | null;
+  /* pdf : version au format PDF (prompt 10), lue en images ; sinon le texte en blocs (mode Word) */
+  version: { numero: number; titre: string; sousTitre: string; blocs: Bloc[]; pdf: VuePdf | null } | null;
   maillons: { libelle: string; description: string }[];
   texteConsentement: string;
   whatsappTaskForce: string | null;
@@ -558,13 +585,16 @@ export type PageRejoindre = {
   codeParrain: string;
   /* Nombre des signataires de l'annexe (signatures validées), sans aucun nom (D134) */
   signataires: number;
+  nom: NomDocument;
+  /* Mode PDF (prompt 10) : phrase de la première page de signatures */
+  phraseSignatures: string;
 };
 
 export async function lirePageRejoindre(codeParrain: string | null): Promise<PageRejoindre | null> {
   const supabase = creerClientAdmin();
   const { data: manifeste, error } = await supabase
     .from("manifestes")
-    .select("id, statut, date_limite, lien_ouvert_actif, texte_consentement, whatsapp_task_force")
+    .select("*")
     .order("cree_le", { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -574,7 +604,7 @@ export async function lirePageRejoindre(codeParrain: string | null): Promise<Pag
   const [{ data: version }, { data: maillons }, { data: parrain }, { count: signataires }] = await Promise.all([
     supabase
       .from("manifeste_versions")
-      .select("numero, titre, sous_titre, blocs")
+      .select("*")
       .eq("manifeste_id", manifeste.id)
       .order("numero", { ascending: false })
       .limit(1)
@@ -610,6 +640,7 @@ export async function lirePageRejoindre(codeParrain: string | null): Promise<Pag
             titre: version.titre,
             sousTitre: version.sous_titre ?? "",
             blocs: Array.isArray(version.blocs) ? (version.blocs as unknown as Bloc[]) : [],
+            pdf: vuePdfOuNull(version),
           }
         : null,
     maillons: (maillons ?? []).map((m) => ({ libelle: m.libelle, description: m.description ?? "" })),
@@ -618,6 +649,8 @@ export async function lirePageRejoindre(codeParrain: string | null): Promise<Pag
     parrain: personne ? `${personne.prenom} ${personne.nom}`.trim() || null : null,
     codeParrain: personne ? code : "",
     signataires: signataires ?? 0,
+    nom: nomDocument(manifeste),
+    phraseSignatures: (manifeste as { phrase_signatures?: string }).phrase_signatures ?? "",
   };
 }
 

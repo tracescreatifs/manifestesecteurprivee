@@ -1,18 +1,20 @@
 import type { ReactNode } from "react";
 
 import { DrapeauOndulant } from "@/components/drapeau";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 
 /*
   Cadre commun des écrans de connexion (R2) : fond de page #ECECEA, carte flottante #F7F7F6 (rayon 28, ombre de panneau),
-  grand drapeau du Sénégal qui ondule, « Manifeste » en Fraunces 300 et le nom complet du secteur sur deux lignes.
+  grand drapeau du Sénégal qui ondule, le nom du document en Fraunces 300 (D135) et le nom complet du secteur sur deux lignes.
 */
-export function CarteAuth({ surtitre, titre, children }: { surtitre?: string; titre: string; children: ReactNode }) {
+export async function CarteAuth({ surtitre, titre, children }: { surtitre?: string; titre: string; children: ReactNode }) {
+  const nom = await lireNomDocumentPublic();
   return (
     <main data-ambiance="admin" className="grid min-h-dvh place-items-center bg-page-admin px-4 py-10 sm:py-16">
       <div className="grid w-full max-w-[440px] gap-6 rounded-panneau bg-fond-admin p-6 shadow-panneau sm:p-8">
         <div className="grid justify-items-center gap-3 text-center">
           <DrapeauOndulant />
-          <p className="font-titre text-[36px] leading-none font-light tracking-[-0.01em]">Manifeste</p>
+          <p className="font-titre text-[36px] leading-tight font-light tracking-[-0.01em]">{nom.court}</p>
           <p className="text-[14px] leading-snug text-texte-secondaire">
             <span className="block">Secteur privé sénégalais</span>
             <span className="block">de l&apos;eau et de l&apos;assainissement</span>
@@ -29,17 +31,5 @@ export function CarteAuth({ surtitre, titre, children }: { surtitre?: string; ti
   );
 }
 
-/* Encadré d'information (fond eau doux) ou d'avertissement (fond erreur doux) */
-export function Encadre({ ton = "info", children }: { ton?: "info" | "erreur"; children: ReactNode }) {
-  return (
-    <div
-      role={ton === "erreur" ? "alert" : "status"}
-      className={
-        "rounded-controle px-4 py-3 text-[14.5px] " +
-        (ton === "erreur" ? "bg-erreur-doux text-[#7a2a1d]" : "bg-eau-doux text-[#173e49]")
-      }
-    >
-      {children}
-    </div>
-  );
-}
+/* Encadré : dans son propre fichier (prompt 10), car le formulaire client l'importe et CarteAuth lit la base */
+export { Encadre } from "./encadre";

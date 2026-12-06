@@ -18,7 +18,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SignatureSvg } from "@/components/document/signature";
 import { Button, classesBouton } from "@/components/ui/button";
+import { useNomDocument } from "@/components/nom-document-contexte";
 import { lienPartageWhatsApp, lienWhatsApp, messageInvitationConfrere, messageMonLien } from "@/lib/ceo/message";
+import { duNom, leNom } from "@/lib/nom-document";
 import { formaterDateHeure } from "@/lib/dates";
 import type { LigneAnnexeA4 } from "@/lib/signature/annexe";
 import { CHAMPS, champsModifies, type Champ, type Saisie, type SignatureEnregistree } from "@/lib/signature/regles";
@@ -112,6 +114,7 @@ function erreursDe(issues: { path: PropertyKey[]; message: string }[]): Partial<
 }
 
 export function ParcoursSignature(props: Props) {
+  const nom = useNomDocument();
   const { ouvert, onFermer, saisieListe, maillons, version, signee } = props;
   const dialogue = useRef<HTMLDialogElement>(null);
   const fermer = useRef(onFermer);
@@ -349,7 +352,7 @@ export function ParcoursSignature(props: Props) {
             Merci, {s.prenom}
           </h2>
           <p className="text-texte-secondaire">
-            {s.validee ? "Votre signature est inscrite dans l'annexe du Manifeste" : "Votre signature est enregistrée"}, sur la version{" "}
+            {s.validee ? `Votre signature est inscrite dans l'annexe ${duNom(nom)}` : "Votre signature est enregistrée"}, sur la version{" "}
             {s.version} du texte, le {formaterDateHeure(s.signeLe)}.
           </p>
           {!s.validee ? (
@@ -385,7 +388,7 @@ export function ParcoursSignature(props: Props) {
             {telephoneCeo ? (
               <a
                 className={classesBouton("secondaire")}
-                href={lienWhatsApp(telephoneCeo, messageMonLien(lienPerso))}
+                href={lienWhatsApp(telephoneCeo, messageMonLien(lienPerso, nom))}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -444,7 +447,7 @@ export function ParcoursSignature(props: Props) {
               ces informations seront imprimées telles quelles dans l&apos;annexe.
             </>
           ) : (
-            "Ces informations seront imprimées telles quelles dans l'annexe du Manifeste."
+            `Ces informations seront imprimées telles quelles dans l'annexe ${duNom(nom)}.`
           )}
         </p>
         <div className="grid gap-4 min-[760px]:grid-cols-2">
@@ -650,7 +653,7 @@ export function ParcoursSignature(props: Props) {
         aria-busy={envoi || props.envoiEnAttente}
       >
         <PenTool aria-hidden="true" strokeWidth={1.75} />
-        {props.envoiEnAttente ? "Envoi dès le retour de la connexion" : envoi ? "Enregistrement en cours" : "Je signe le Manifeste"}
+        {props.envoiEnAttente ? "Envoi dès le retour de la connexion" : envoi ? "Enregistrement en cours" : `Je signe ${leNom(nom)}`}
       </Button>
     );
   }
@@ -761,6 +764,7 @@ export function ParcoursSignature(props: Props) {
 }
 
 export function InviterConfrere({ lien, onCopie }: { lien: string; onCopie: (message: string) => void }) {
+  const nom = useNomDocument();
   return (
     <>
       <p className="text-texte-secondaire">
@@ -769,7 +773,7 @@ export function InviterConfrere({ lien, onCopie }: { lien: string; onCopie: (mes
       </p>
       <a
         className={classesBouton("secondaire")}
-        href={lienPartageWhatsApp(messageInvitationConfrere(lien))}
+        href={lienPartageWhatsApp(messageInvitationConfrere(lien, nom))}
         target="_blank"
         rel="noopener noreferrer"
       >

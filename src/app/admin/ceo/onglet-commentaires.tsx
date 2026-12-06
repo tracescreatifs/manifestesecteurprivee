@@ -17,7 +17,7 @@ import { traiterCommentaire } from "./actions-verification";
 
 /*
   Onglet « Commentaires » (prototype 1-admin.html, cahier des charges 6.5) : commentaires des CEO regroupés
-  par paragraphe, statut et note interne. Rien de tout cela n'est visible par les CEO.
+  par paragraphe (ou par page en mode PDF, prompt 10), statut et note interne. Rien de tout cela n'est visible par les CEO.
 */
 
 const STATUTS = Object.keys(LIBELLES_STATUTS_COMMENTAIRE) as StatutCommentaire[];
@@ -27,10 +27,13 @@ export function OngletCommentaires({
   commentaires,
   blocs,
   statutManifeste,
+  pagesPdf,
 }: {
   commentaires: CommentaireAdmin[];
   blocs: Bloc[];
   statutManifeste: StatutManifeste;
+  /* Mode PDF (prompt 10) : page de signatures du PDF officiel et nombre actuel de pages de signatures */
+  pagesPdf: { pageSignatures: number; pagesSignatures: number } | null;
 }) {
   const { message, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
@@ -45,6 +48,9 @@ export function OngletCommentaires({
   const groupes = useMemo(() => regrouperCommentaires(visibles, blocs), [visibles, blocs]);
   const compte = (f: "tous" | StatutCommentaire) => (f === "tous" ? commentaires.length : commentaires.filter((c) => c.statut === f).length);
   const note = (c: CommentaireAdmin) => notes[c.id] ?? c.note;
+  /* Numéro dans le document d'une page du PDF officiel, le même que celui montré au CEO */
+  const numeroPage = (page: number) =>
+    pagesPdf && page > pagesPdf.pageSignatures ? page - 1 + pagesPdf.pagesSignatures : page;
 
   const enregistrer = (c: CommentaireAdmin, statut: StatutCommentaire, texteNote: string, confirmation: string) => {
     demarrer(async () => {
@@ -101,13 +107,27 @@ export function OngletCommentaires({
         groupes.map((g) => {
           const bloc = g.blocId ? blocs.find((b) => b.id === g.blocId) : null;
           const ancien = g.blocId && !bloc ? g.commentaires.find((c) => c.extraitVersion)?.extraitVersion : null;
+          const numero = g.page !== null ? numeroPage(g.page) : null;
           return (
             <section
-              key={g.blocId ?? "general"}
-              aria-label={bloc ? `Paragraphe : ${extrait(texteBrut(bloc.html), 60)}` : "Commentaire général"}
+              key={g.page !== null ? `page-${g.page}` : (g.blocId ?? "general")}
+              aria-label={
+                numero !== null
+                  ? `Commentaire sur la page ${numero}`
+                  : bloc
+                    ? `Paragraphe : ${extrait(texteBrut(bloc.html), 60)}`
+                    : "Commentaire général"
+              }
               className="grid gap-3 rounded-carte bg-surface shadow-douce p-4 min-[820px]:p-5"
             >
-              {bloc ? (
+              {numero !== null && g.page !== null ? (
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <Chip variante="neutre">Commentaire sur la page {numero}</Chip>
+                  {numero !== g.page ? (
+                    <span className="text-[12.5px] text-texte-secondaire">page {g.page} du PDF officiel</span>
+                  ) : null}
+                </div>
+              ) : bloc ? (
                 <p className="rounded-lg bg-[#F6F2E8] px-3 py-2 text-[14.5px] text-texte-secondaire italic">« {extrait(texteBrut(bloc.html))} »</p>
               ) : ancien ? (
                 <p className="rounded-lg bg-[#F6F2E8] px-3 py-2 text-[14.5px] text-texte-secondaire italic">

@@ -20,6 +20,7 @@ describe("accusé de signature en PDF", () => {
       trace: { vb: "0 0 600 250", d: ["M10 100 Q60 20 120 110 T260 90 L400 120", "M20 200 Q300 180 500 190"] },
       texteConsentement:
         "J'accepte que mon nom, ma fonction, le nom de mon entreprise et ma signature figurent dans le Manifeste et dans sa diffusion publique.",
+      document: "Déclaration d'Abu Dhabi des CEO",
     });
     const doc = await PDFDocument.load(octets);
     expect(doc.getPageCount()).toBe(1);
@@ -27,6 +28,7 @@ describe("accusé de signature en PDF", () => {
     expect(Math.round(width)).toBe(595);
     expect(Math.round(height)).toBe(842);
     expect(doc.getTitle()).toBe("Accusé de signature MSP-2026-0001");
+    expect(doc.getSubject()).toBe("Déclaration d'Abu Dhabi des CEO");
     if (process.env.ACCUSE_SORTIE) await writeFile(process.env.ACCUSE_SORTIE, octets);
   });
 });

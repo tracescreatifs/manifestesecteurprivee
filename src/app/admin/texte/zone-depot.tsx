@@ -22,7 +22,7 @@ export function ZoneDepot({ titre }: { titre: string }) {
     setErreur(undefined);
     if (/\.doc$/i.test(fichier.name)) return setErreur("Ce fichier est au format .doc : enregistrez le fichier au format .docx.");
     if (!/\.docx$/i.test(fichier.name)) return setErreur("Choisissez un fichier Word (.docx) téléchargé depuis le Google Doc.");
-    if (fichier.size > TAILLE_MAX) return setErreur("Le fichier dépasse 5 Mo. Un texte du Manifeste pèse bien moins : vérifiez le fichier.");
+    if (fichier.size > TAILLE_MAX) return setErreur("Le fichier dépasse 5 Mo. Un texte en Word pèse bien moins : vérifiez le fichier.");
 
     setEnvoi(true);
     try {

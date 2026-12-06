@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour à la fin de chaque prompt. Dernière mise à jour : prompt 06c, 20 novembre 2026.
+Mis à jour à la fin de chaque prompt. Dernière mise à jour : prompt 10, 6 décembre 2026.
 
 ---
 
@@ -31,6 +31,8 @@ Selon la partie 17 du cahier des charges, avec l'ordre des lots modifié par D26
 | R2 | Refonte de l'admin, partie 2 (D123 à D129) : menu d'une colonne, réductible, avec recherche (Ctrl ou Cmd + K) et apparition douce ; « À faire maintenant » en une ligne sur le tableau de bord ; drapeau du Sénégal (marque, connexion, accueil CEO, /rejoindre) ; pages de connexion ; style des rubriques (cartes, rangées, fenêtres, champs) ; compteurs « À vérifier » et « À relancer » partagés ; barre d'étapes à 360 px | `main` | 22 novembre 2026 | En cours de validation |
 | 06b | Audit final avant l'envoi des liens (D130 à D133) : revues de sécurité indépendantes (base et stockage, routes et actions), migration 0011, script de nettoyage revu et testé, en-têtes de sécurité, parcours complets rejoués, balayage, contrastes, performance | `main` | 20 novembre 2026 | En cours de validation |
 | 06c | Annexe réduite pour un inscrit du lien ouvert ou par parrainage non encore validé : sa ligne et le nombre des autres signataires seulement, filtré sur le serveur (D134) | `main` | 20 novembre 2026 | En cours de validation |
+| 10 | Document officiel en PDF (Déclaration d'Abu Dhabi, D135 à D143) : nom du document configurable, dépôt du PDF officiel et de la page de fond, lecture CEO en images avec version texte et commentaires par page, pages de signatures dans la charte du document, document assemblé (complet, texte seul, annexe seule) et publication | `main` | 9 décembre 2026 | En cours de validation |
+| Suivant | Carte d'engagement en ligne (annexe 2) | à préciser au prompt | À préciser | À faire |
 | Tests et nettoyage | Tests sur l'URL Vercel, puis nettoyage des données de test (script 9000, exécuté par Ziza seulement) | `main` | 21 et 22 novembre 2026 | À faire |
 | Envoi | Envoi des liens aux CEO | `main` | 23 novembre 2026 | À faire |
 | Partenaires 1 | À partir du 24 novembre, sur sa branche : registre réservé aux admins (fiches des partenaires avec logo, engagements, documents joints, thèmes de doléances), avec son audit (lot b ci-dessous) | `feat/...` | Après le 24 novembre 2026 | À faire |
@@ -78,9 +80,9 @@ Prérequis : exécuter d'abord `supabase/migrations/0011_audit_final.sql` (SQL E
 | --- | --- |
 | Vendredi 20 novembre 2026 | Gel du texte |
 | Lundi 23 novembre 2026 | Envoi des liens aux CEO |
-| Mardi 8 décembre 2026 à minuit, heure de Dakar (9 décembre à 4 h à Abu Dhabi) | Clôture des signatures (`date_limite` = `2026-12-09T00:00:00Z`, à saisir par Ziza dans Réglages, onglet Manifeste) |
-| Mercredi 9 décembre 2026, avant 9 h à Abu Dhabi | Impression de l'annexe sur place (les pages du texte sont imprimées à l'avance) |
-| Mercredi 9 décembre 2026 | Remise du Manifeste (conférence du 8 au 10 décembre à Abu Dhabi) |
+| Mercredi 9 décembre 2026 à 23 h 59, heure de Dakar (10 décembre à 3 h 59 à Abu Dhabi) | Clôture des signatures (D142 : `date_limite` = `2026-12-09T23:59:00Z`, à saisir par Ziza dans Réglages, onglet Document) |
+| Jeudi 10 décembre 2026, avant la remise | Impression du document assemblé (rubrique Document A4, « Exporter en PDF ») |
+| Jeudi 10 décembre 2026 | Remise de la Déclaration d'Abu Dhabi des CEO (D142) |
 | Jeudi 31 décembre 2026 à 23 h 59, heure de Dakar (1er janvier à 3 h 59 à Abu Dhabi) | Clôture des doléances (D111 ; réglage saisi par Ziza dans Réglages, onglet Manifeste, qui fait foi) |
 
 ---
@@ -155,6 +157,8 @@ Prérequis : exécuter d'abord `supabase/migrations/0011_audit_final.sql` (SQL E
 - Prompt 06b, audit final avant l'envoi des liens (D130 à D133) : deux revues de sécurité indépendantes (base, RLS et stockage ; routes et Server Actions), sans faille critique ; migration `0011_audit_final.sql` (signatures non modifiables directement et insertion recontrôlée, cycle de vie du Manifeste protégé, consentements, stockage du document final, limite des doléances), testée deux fois de suite sur PostgreSQL 16 avec les gestes légitimes de l'application et les contournements ; en-têtes anti-cadre et Referrer-Policy ; script de nettoyage revu (accusés, exports, numérotation sûre, noms à vérifier) et testé deux fois sur un jeu complet ; compteurs de la rubrique CEO alignés sur le tableau de bord ; initiales des avatars au contraste AA. Parcours rejoués (texte, liste et WhatsApp, signature CEO complète, accusé PDF, lien ouvert, parrainage, coupure, QR, vérification, commentaires, doléances, Document A4, clôture, réouverture, sur place, publication en local, R1, R2), balayage de 14 pages à 7 largeurs dans les 4 états, clavier, contrastes mesurés, performance en 3G. Tests vitest : 124.
 - Prompt 06c (D134) : annexe réduite pour un inscrit du lien ouvert ou par parrainage tant qu'aucune de ses signatures n'est validée par un admin (vue Page A4, moment de l'annexe, /rejoindre) : sa ligne, puis « et N autres signataires » ; aucun nom, fonction, entreprise ni maillon des autres n'est envoyé au navigateur (vérifié dans la réponse du serveur) ; annexe complète dès la validation, pour les CEO de la liste, et pour tous après la publication. Aucune migration. Tests vitest : 130.
 
+- Prompt 10, document officiel en PDF (D135 à D143) : nom du document configurable (Réglages, onglet Document : nom, article, titre complet, sous-titre, phrase des pages de signatures), repris partout avec l'accord (« la Déclaration », « de la Déclaration ») ; dépôt du « PDF officiel » dans la rubrique Texte (analyse dans le navigateur avec pdf.js, images WebP à 900 et 1 800 px, texte de chaque page, envoi direct au bucket privé `imports`) ; écran « Vérifier le dépôt » (miniatures, page de signatures à remplacer, page de fond déposée à part avec zone, couleurs et police réglables, numérotation, aperçu en direct, avertissement des numéros déjà imprimés, correction mineure après le gel) ; lecture CEO en images servies par une route qui revalide le jeton (liens signés de 5 minutes), zoom, plein écran, « Version texte de la page N », commentaires par page (« Commentaire sur la page N », aussi dans l'onglet Commentaires de l'admin) ; pages de signatures dans la charte, identiques à l'écran et dans le PDF ; document assemblé avec pdf-lib (« Exporter en PDF », « Texte seul », « Annexe seule » avec la numérotation du document complet) et publication du document assemblé, rangé une seule fois. Migration `0012_document_pdf.sql` testée deux fois de suite sur PostgreSQL 16 après 0011. Vérifié avec des PDF de test générés (11 pages A4, pied de page, page de fond ; jamais un document réel) : pdftotext et rendu en images des exports (13 pages avec 3 pages de signatures, 10 pages pour le texte seul, 3 pour l'annexe seule, numéros continus), parcours navigateur sur une base simulée (dépôt, gel, correction mineure, lecture CEO à 360 px et 1 280 px sans débordement, commentaire par page, onglet Commentaires, exports, publication), non-régression du mode Word (dépôt, comparaison, gel, correction mineure, lecture et commentaire CEO) et fonctionnement avant l'exécution de 0012. Tests vitest : 18 fichiers, 137 tests.
+
 ---
 
 ## Registre des migrations
@@ -171,14 +175,15 @@ Claude Code ne marque jamais une migration comme exécutée : Ziza le confirme, 
 | 0005 | `supabase/migrations/0005_espace_ceo.sql` | Bucket privé `accuses`, table `inscriptions_ouvertes` (empreintes), fonctions `inscrire_par_lien_ouvert`, `retirer_signature` et `enregistrer_brouillon` (clé secrète seulement) | Oui (15 novembre 2026) |
 | 0006 | `supabase/migrations/0006_verification.sql` | Décision de l'admin sur l'invitation, fonctions de vérification et de traitement des commentaires (admins actifs, journalisées), signature refusée après un rejet | Oui (15 novembre 2026) |
 | 0007 | `supabase/migrations/0007_audit.sql` | Correctifs de l'audit 06 : droits des fonctions et de la séquence, signatures et versions jamais supprimées, journal au nom de l'admin, verrou du dernier admin, clé anti-doublon obligatoire, document publié protégé, limites des buckets | Oui (confirmée au prompt 06.1) |
-| seed 9000 | `supabase/seed/9000_nettoyage_donnees_test.sql` | Nettoyage des données de test avant l'envoi des liens, doléances comprises depuis le prompt 09a, signataires sur place des entreprises de test depuis le prompt 08 (avec la liste de leurs photos dans le bucket signatures) (aperçu, puis `confirmer` à `true`). Exécuté par Ziza seulement, jamais par Claude Code | Non |
+| seed 9000 | `supabase/seed/9000_nettoyage_donnees_test.sql` | Nettoyage des données de test avant l'envoi des liens, doléances comprises depuis le prompt 09a, signataires sur place des entreprises de test depuis le prompt 08 (avec la liste de leurs photos dans le bucket signatures) (aperçu, puis `confirmer` à `true`). Exécuté par Ziza seulement, jamais par Claude Code | Oui (confirmée au prompt 10) |
 | 0008 | `supabase/migrations/0008_inscription_anti_doublon.sql` | Clé anti-doublon de l'inscription par le lien ouvert (`invitations.cle_inscription`, unique), fonction `inscrire_par_lien_ouvert` avec la clé | Oui (confirmée au prompt 09a) |
 | seed 0002 | `supabase/seed/0002_modele_message_whatsapp.sql` | Modèle du message WhatsApp mis en forme, seulement si le modèle en base est encore l'ancien modèle d'origine (à exécuter après 0008) | Oui (confirmée au prompt 09a) |
 | 0009 | `supabase/migrations/0009_doleances.sql` | Doléances privées : clôture des doléances sur le Manifeste, tables `doleance_themes` et `doleances` (contenu figé, clé anti-doublon unique), RLS admins seuls avec droits limités aux colonnes utiles, fonctions du CEO (clé secrète) et des admins (session), journal sans le texte | Oui (confirmée au prompt 08) |
 | seed 0003 | `supabase/seed/0003_themes_doleances.sql` | Les 6 thèmes de départ, seulement si aucun thème n'existe (à exécuter après 0009) | Oui (confirmée au prompt 08) |
 | 0010 | `supabase/migrations/0010_document_final.sql` | Document final : réglages de l'annexe sur le Manifeste, bucket privé `signatures`, signatures figées (sauf un signataire sur place corrigé quand le Manifeste est clos ; plus rien après la publication), fonctions clore, rouvrir, publier, régler l'annexe (session d'admin) et signataires sur place (clé secrète) | Oui (confirmée au prompt R1) |
 
-| 0011 | `supabase/migrations/0011_audit_final.sql` | Audit final 06b : signatures non modifiables directement par un admin et insertion recontrôlée (statut, date limite, publication), cycle de vie du Manifeste protégé, consentements en écriture serveur seulement, buckets exports et signatures en lecture seule pour les admins (exports : PDF de 4 Mo au plus), limite des doléances comptée au journal | Non |
+| 0011 | `supabase/migrations/0011_audit_final.sql` | Audit final 06b : signatures non modifiables directement par un admin et insertion recontrôlée (statut, date limite, publication), cycle de vie du Manifeste protégé, consentements en écriture serveur seulement, buckets exports et signatures en lecture seule pour les admins (exports : PDF de 4 Mo au plus), limite des doléances comptée au journal | Oui (confirmée au prompt 10) |
+| 0012 | `supabase/migrations/0012_document_pdf.sql` | Document officiel en PDF : nom du document (nom, article, phrase des pages de signatures ; le document en cours devient la Déclaration d'Abu Dhabi, une seule fois), versions au format PDF (`format`, `pdf`, figées par le trigger), commentaires par page (`commentaires.page`), bucket `imports` (PDF de 25 Mo, images WebP ou JPEG, JSON) et `exports` (50 Mo) | Non |
 ---
 
 ## Variables d'environnement attendues
@@ -215,7 +220,8 @@ Selon la partie 19 du cahier des charges.
 
 ## Problèmes ouverts
 
-- Fichiers importés puis abandonnés sans cliquer sur « Annuler » : ils restent dans le bucket `imports` (quelques dizaines de Ko chacun). Un nettoyage pourra être ajouté si besoin.
+- Fichiers importés puis abandonnés sans cliquer sur « Annuler » (ou « Abandonner » pour un PDF officiel) : ils restent dans le bucket `imports` (pour un PDF, le PDF et les images de ses pages, quelques Mo). Un nettoyage pourra être ajouté si besoin.
+- Texte de consentement en base : il mentionne encore « le Manifeste » ; il est verrouillé dès la première signature (historisé avec chaque signature) et n'a pas été modifié (D135). Le modèle du message WhatsApp en base dit aussi « Manifeste » (non modifié, sur instruction).
 
 - « Mot de passe oublié » par email : le fournisseur email par défaut de Supabase n'envoie qu'aux membres du projet Supabase. Pour les autres admins, utiliser « Générer un lien de réinitialisation » (D16) tant qu'aucun SMTP n'est configuré sur le domaine définitif.
 

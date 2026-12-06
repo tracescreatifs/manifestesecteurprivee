@@ -5,9 +5,11 @@ import QRCode from "qrcode";
 import { useEffect, useState, useTransition } from "react";
 
 import { ApercuWhatsApp } from "@/components/apercu-whatsapp";
+import { useNomDocument } from "@/components/nom-document-contexte";
 import { Button, classesBouton } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { lienPartageWhatsApp, messageLienOuvert } from "@/lib/ceo/message";
+import { nomDeFichier } from "@/lib/nom-document";
 
 import { basculerLienOuvert } from "./actions";
 
@@ -22,7 +24,8 @@ type Props = {
 
 /* Lien ouvert : pour les CEO qui ne sont pas dans la liste, avec son QR code */
 export function LienOuvert({ adresse, dateLimite, actif, onFermer, onMessage }: Props) {
-  const message = messageLienOuvert(adresse, dateLimite);
+  const nom = useNomDocument();
+  const message = messageLienOuvert(adresse, dateLimite, nom);
   const [qr, setQr] = useState<string | null>(null);
   /* État affiché tout de suite, rétabli si le serveur refuse */
   const [coche, setCoche] = useState(actif);
@@ -71,7 +74,7 @@ export function LienOuvert({ adresse, dateLimite, actif, onFermer, onMessage }: 
             Copier
           </Button>
           {qr ? (
-            <a href={qr} download="manifeste-qr-code.png" className={classesBouton("secondaire")}>
+            <a href={qr} download={nomDeFichier(nom, "qr-code.png")} className={classesBouton("secondaire")}>
               <Download aria-hidden="true" strokeWidth={1.75} />
               Télécharger le QR code
             </a>

@@ -3,6 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { estTrace } from "@/lib/ceo/serveur";
+import type { DonneesPdf } from "@/lib/pdf/modele";
+import { donneesPdf } from "@/lib/pdf/serveur";
 import { reglagesDuManifeste, type LigneAnnexeA4, type ReglagesAnnexe } from "@/lib/signature/annexe";
 import { creerClientAdmin } from "@/lib/supabase/admin";
 import { lireManifeste, lireVersionCourante } from "@/lib/texte/serveur";
@@ -42,6 +44,9 @@ export type DonneesDocument = {
   lignes: LigneAnnexeA4[];
   surPlace: SignataireSurPlace[];
   aVerifier: number;
+  /* Mode PDF (prompt 10) : dépôt de la version courante, et phrase de la première page de signatures */
+  pdf: DonneesPdf | null;
+  phrase: string;
   /* Heure de lecture des données (affichée « Mis à jour à … ») */
   lueLe: string;
 };
@@ -137,6 +142,8 @@ export async function lireDocument(supabase: Client): Promise<DonneesDocument | 
         signeLe: s.signe_le,
       })),
     aVerifier: aVerifier ?? 0,
+    pdf: donneesPdf(version),
+    phrase: (manifeste as unknown as { phrase_signatures?: string }).phrase_signatures ?? "",
     lueLe: new Date().toISOString(),
   };
 }

@@ -1,6 +1,11 @@
 import { Apparition } from "@/components/apparition";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 
-export default function Accueil() {
+/* Accueil : titre complet du document en cours (D135), sous-titre s'il existe */
+export const dynamic = "force-dynamic";
+
+export default async function Accueil() {
+  const nom = await lireNomDocumentPublic();
   return (
     <main
       data-ambiance="ceo"
@@ -8,8 +13,9 @@ export default function Accueil() {
     >
       <Apparition className="w-full max-w-2xl text-center">
         <h1 className="font-titre text-[28px] leading-tight font-normal tracking-[-0.01em] text-balance text-encre sm:text-[40px]">
-          Manifeste du secteur privé sénégalais de l&apos;eau et de l&apos;assainissement
+          {nom.titre.replace(/\s*\n\s*/g, " ")}
         </h1>
+        {nom.sousTitre ? <p className="mt-3 font-titre text-[18px] text-encre sm:text-[21px]">{nom.sousTitre}</p> : null}
         <p className="mt-4 text-[15px] text-texte-secondaire sm:text-base">
           Conférence des Nations Unies sur l&apos;eau · Abu&nbsp;Dhabi, décembre 2026
         </p>

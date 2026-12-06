@@ -142,7 +142,7 @@ Tu ne marques jamais une migration comme exécutée dans le registre : c'est Ziz
 - Variables d'environnement : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (serveur uniquement), `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`. Le build réussit sans aucune d'elles.
 - Maintien en éveil de Supabase : tâche planifiée Vercel tous les 6 jours, protégée par `CRON_SECRET`.
 - Migrations dans `supabase/migrations/`, données de départ dans `supabase/seed/`, types écrits à la main dans `src/types/database.ts`.
-- PDF : rendu par l'impression du navigateur au format A4 (`@page`), sans génération lourde côté serveur.
+- PDF : document officiel déposé en PDF (D136, décision de Ziza au prompt 10) : pages fixes reprises sans conversion, pages de signatures générées dans sa charte, document final assemblé côté serveur avec pdf-lib (D138). Le mode Word garde le rendu par l'impression du navigateur au format A4 (`@page`). Accusé de signature : pdf-lib.
 
 ---
 

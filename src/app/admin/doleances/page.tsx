@@ -49,7 +49,7 @@ export default async function PageDoleances({ searchParams }: { searchParams: Pr
   if (!manifeste) {
     return (
       <p role="alert" className="text-erreur">
-        Le Manifeste n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
+        Le document n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
       </p>
     );
   }

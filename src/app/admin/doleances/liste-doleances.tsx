@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+
 import { Check, EyeOff, Link2, Mail, MailOpen, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
@@ -12,6 +14,7 @@ import { Toast, useToast } from "@/components/ui/toast";
 import { formaterDateHeure } from "@/lib/dates";
 import type { DoleanceAdmin, ThemeAdmin } from "@/lib/doleances/admin";
 import { libelleTheme } from "@/lib/doleances/regles";
+import { duNom, leNom } from "@/lib/nom-document";
 
 import { marquerDoleance, rattacherDoleance } from "./actions";
 
@@ -69,6 +72,7 @@ export function ListeDoleances({
   /* Fiche ouverte à l'arrivée (?fiche=, depuis la recherche, R2) */
   ficheInitiale?: string | null;
 }) {
+  const nomDocument = useNomDocument();
   const { message, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
   const [theme, setTheme] = useState("");
@@ -262,7 +266,7 @@ export function ListeDoleances({
                 <span>
                   <strong className="font-semibold">{d.auteur.nom}</strong>, {d.auteur.entreprise}
                   <span className="block text-[13px] text-texte-secondaire">
-                    {d.auteur.signataire ? "Signataire du Manifeste" : "N'a pas signé le Manifeste"}. Auteur visible des admins
+                    {d.auteur.signataire ? `Signataire ${duNom(nomDocument)}` : `N'a pas signé ${leNom(nomDocument)}`}. Auteur visible des admins
                     seulement.
                   </span>
                 </span>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SignatureSvg } from "@/components/document/signature";
 import { classesBouton } from "@/components/ui/button";
 import { formaterDateHeureLongue } from "@/lib/dates";
+import { auNom, leNom } from "@/lib/nom-document";
 import { lireEspace } from "@/lib/signature/serveur";
 
 /*
@@ -55,15 +56,15 @@ export default async function PageAccuse({ params }: { params: Promise<{ jeton: 
               </a>
               <Link className={classesBouton("secondaire")} href={`/s/${jeton}`}>
                 <ArrowLeft aria-hidden="true" strokeWidth={1.75} />
-                Retour au Manifeste
+                Retour {auNom(espace.nom)}
               </Link>
             </>
           ) : espace ? (
             <>
-              <p className="text-texte-secondaire">L&apos;accusé est disponible dès que vous avez signé le Manifeste.</p>
+              <p className="text-texte-secondaire">L&apos;accusé est disponible dès que vous avez signé {leNom(espace.nom)}.</p>
               <Link className={classesBouton("secondaire")} href={`/s/${jeton}`}>
                 <ArrowLeft aria-hidden="true" strokeWidth={1.75} />
-                Retour au Manifeste
+                Retour {auNom(espace.nom)}
               </Link>
             </>
           ) : null}
@@ -79,7 +80,7 @@ export default async function PageAccuse({ params }: { params: Promise<{ jeton: 
       <div className="sans-impression mx-auto flex w-full max-w-[700px] flex-wrap items-center justify-between gap-3">
         <Link className={classesBouton("discret")} href={`/s/${jeton}`}>
           <ArrowLeft aria-hidden="true" strokeWidth={1.75} />
-          Retour au Manifeste
+          Retour {auNom(espace.nom)}
         </Link>
         <a className={classesBouton("principal")} href={`/s/${jeton}/accuse/pdf`} download={`Accuse-${s.reference}.pdf`}>
           <FileDown aria-hidden="true" strokeWidth={1.75} />
@@ -133,7 +134,7 @@ export default async function PageAccuse({ params }: { params: Promise<{ jeton: 
             </div>
           </div>
           <div className="a4-foot">
-            <span>Manifeste du secteur privé sénégalais de l&apos;eau et de l&apos;assainissement</span>
+            <span>{espace.nom.titre}</span>
             <span>{s.reference}</span>
           </div>
         </article>

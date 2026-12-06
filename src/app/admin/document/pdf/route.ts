@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { cheminPdfFinal, estPdf, PDF_TAILLE_MAX } from "@/lib/document/regles";
+import { nomDeFichier, nomDocument } from "@/lib/nom-document";
 import { exigerAdminActif } from "@/lib/session-admin";
 import { creerClientAdmin } from "@/lib/supabase/admin";
 import { creerClientServeur } from "@/lib/supabase/server";
@@ -24,7 +25,7 @@ export async function POST(requete: Request) {
   if (annoncee > PDF_TAILLE_MAX + 64 * 1024) return reponse({ erreur: "PDF trop lourd (4 Mo au plus)." }, 413);
 
   const manifeste = await lireManifeste(await creerClientServeur());
-  if (!manifeste) return reponse({ erreur: "Le Manifeste n'existe pas encore en base." }, 409);
+  if (!manifeste) return reponse({ erreur: "Le document n'existe pas encore en base." }, 409);
   if (manifeste.statut !== "clos") return reponse({ erreur: "Le PDF se dépose quand les signatures sont closes, avant la publication." }, 409);
 
   const formulaire = await requete.formData().catch(() => null);
@@ -49,7 +50,7 @@ export async function GET() {
   if (!manifeste?.pdf_final_path || manifeste.statut !== "publie") return reponse({ erreur: "Aucun document publié." }, 404);
   const { data } = await creerClientAdmin()
     .storage.from("exports")
-    .createSignedUrl(manifeste.pdf_final_path, 60, { download: "Manifeste-document-final.pdf" });
+    .createSignedUrl(manifeste.pdf_final_path, 60, { download: nomDeFichier(nomDocument(manifeste), "document-final.pdf") });
   if (!data?.signedUrl) return reponse({ erreur: "Le document n'a pas pu être lu. Réessayez." }, 500);
   return NextResponse.redirect(data.signedUrl, { status: 302, headers: PRIVE });
 }

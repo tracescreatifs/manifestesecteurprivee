@@ -19,7 +19,7 @@ export async function GET() {
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return NextResponse.json({ ok: false, erreur: "Le Manifeste n'existe pas encore en base." }, { status: 409 });
+  if (!manifeste) return NextResponse.json({ ok: false, erreur: "Le document n'existe pas encore en base." }, { status: 409 });
   const donnees = await lireDoleancesAdmin(supabase, manifeste.id);
   if (!donnees.disponible) {
     return NextResponse.json({ ok: false, erreur: "La migration 0009 des doléances n'est pas encore exécutée." }, { status: 409 });

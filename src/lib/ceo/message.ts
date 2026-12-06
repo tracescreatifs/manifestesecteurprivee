@@ -1,21 +1,50 @@
 /* Messages WhatsApp envoyés aux CEO, au nom de la Task Force */
 
 import { formaterAvecPremier } from "@/lib/dates";
+import { accord, NOM_PAR_DEFAUT, type NomDocument } from "@/lib/nom-document";
 
 /*
   Mise en forme WhatsApp : *texte* en gras, _texte_ en italique (D101).
-  Nom du Manifeste en gras, signature de la Task Force en italique sur sa propre ligne,
+  Nom du document en gras, signature de la Task Force en italique sur sa propre ligne,
   lien jamais mis en forme, paragraphes séparés par une ligne vide.
 */
 
-/* Nom du Manifeste, en gras dans les messages */
-export const MANIFESTE_GRAS = "*Manifeste du secteur privé sénégalais de l'eau et de l'assainissement*";
+/*
+  Titre complet du document en gras, avec son article (prompt 10, D135) :
+  « la *Déclaration d'Abu Dhabi des CEO* », « du *Manifeste du secteur privé…* ». Jamais écrit en dur.
+*/
+export function documentGras(n: NomDocument, forme: "le" | "du" | "Le" = "le"): string {
+  const elision = /^[aeiouyàâäéèêëîïôöûüÿœæ]/i.test(n.titre);
+  const titre = `*${neutraliserMiseEnForme(n.titre)}*`;
+  const article =
+    forme === "du"
+      ? elision
+        ? "de l'"
+        : n.feminin
+          ? "de la "
+          : "du "
+      : elision
+        ? "l'"
+        : n.feminin
+          ? "la "
+          : "le ";
+  const texte = `${article}${titre}`;
+  return forme === "Le" ? texte.charAt(0).toUpperCase() + texte.slice(1) : texte;
+}
 /* Signature de la Task Force, en italique sur sa propre ligne */
 export const SIGNATURE_TASK_FORCE = "_La Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
 
-/* Modèle d'origine (prompt 06.1), identique au seed 0002 */
+/* Modèle d'origine (prompt 06.1), identique au seed 0002 (référence du seed, avec le nom d'origine) */
 export const MODELE_ORIGINE =
   "Bonjour {prenom},\n\nSuite au déjeuner du 22 octobre, voici le *Manifeste du secteur privé sénégalais de l'eau et de l'assainissement*, qui sera présenté à Abu Dhabi.\n\nVous pouvez le lire, le commenter et le signer en deux minutes, depuis votre téléphone ou votre ordinateur, avec ce lien personnel :\n{lien}\n\n*Merci de signer avant le {date_limite}* pour figurer dans l'exemplaire imprimé pour Abu Dhabi.\n\nUne question ? Répondez simplement à ce message.\n\n_La Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
+
+/* Modèle d'origine avec le nom du document en cours (bouton « Revenir au modèle d'origine » des Réglages) */
+export function modeleOrigine(n: NomDocument = NOM_PAR_DEFAUT): string {
+  return MODELE_ORIGINE.replace(
+    "voici le *Manifeste du secteur privé sénégalais de l'eau et de l'assainissement*, qui sera présenté",
+    `voici ${documentGras(n)}, qui sera ${accord(n, "présenté")}`,
+  );
+}
 
 /* Texte ajouté en tête d'une relance, sur sa propre ligne */
 export const PREFIXE_RELANCE = "*Petit rappel.*\n";
@@ -98,24 +127,25 @@ export function remplirModele(
 }
 
 /* Partage du lien ouvert par un admin (rubrique CEO, « Lien ouvert »), au nom de la Task Force (D106) */
-export function messageLienOuvert(lien: string, dateLimite: string): string {
-  return `Vous dirigez une entreprise sénégalaise de l'eau et de l'assainissement ? Lisez et signez le ${MANIFESTE_GRAS}, qui sera présenté à Abu Dhabi.\n\n${lien}\n\n*Merci de signer avant le ${neutraliserMiseEnForme(dateLimite)}.*\n\n${SIGNATURE_TASK_FORCE}`;
+export function messageLienOuvert(lien: string, dateLimite: string, n: NomDocument = NOM_PAR_DEFAUT): string {
+  return `Vous dirigez une entreprise sénégalaise de l'eau et de l'assainissement ? Lisez et signez ${documentGras(n)}, qui sera ${accord(n, "présenté")} à Abu Dhabi.\n\n${lien}\n\n*Merci de signer avant le ${neutraliserMiseEnForme(dateLimite)}.*\n\n${SIGNATURE_TASK_FORCE}`;
 }
 
 /* Le CEO s'envoie son lien personnel sur WhatsApp */
-export function messageMonLien(lien: string): string {
-  return `Mon lien personnel pour le ${MANIFESTE_GRAS} :\n${lien}`;
+export function messageMonLien(lien: string, n: NomDocument = NOM_PAR_DEFAUT): string {
+  return `Mon lien personnel pour ${documentGras(n)} :\n${lien}`;
 }
 
 /* Le CEO invite un confrère avec son lien de parrainage */
-export function messageInvitationConfrere(lien: string): string {
-  return `Je viens de signer le ${MANIFESTE_GRAS}, qui sera présenté à Abu Dhabi.\n\nVous pouvez le lire et le signer ici :\n${lien}`;
+export function messageInvitationConfrere(lien: string, n: NomDocument = NOM_PAR_DEFAUT): string {
+  const le = n.feminin ? "la" : "le";
+  return `Je viens de signer ${documentGras(n)}, qui sera ${accord(n, "présenté")} à Abu Dhabi.\n\nVous pouvez ${le} lire et ${le} signer ici :\n${lien}`;
 }
 
 /* Lien d'invitation ou de réinitialisation envoyé à un admin (Réglages, Admins) */
-export function messageLienAdmin(type: "invite" | "reinitialisation", prenom: string, lien: string): string {
+export function messageLienAdmin(type: "invite" | "reinitialisation", prenom: string, lien: string, n: NomDocument = NOM_PAR_DEFAUT): string {
   const nom = neutraliserMiseEnForme(prenom);
-  const plateforme = `la plateforme du ${MANIFESTE_GRAS}`;
+  const plateforme = `la plateforme ${documentGras(n, "du")}`;
   return type === "invite"
     ? `Bonjour ${nom},\n\nVous êtes invité comme admin de ${plateforme}. Ouvrez ce lien pour choisir votre mot de passe :\n${lien}\n\nCe lien ne fonctionne qu'une seule fois.`
     : `Bonjour ${nom},\n\nVoici votre lien pour choisir un nouveau mot de passe sur ${plateforme} :\n${lien}\n\nCe lien ne fonctionne qu'une seule fois.`;

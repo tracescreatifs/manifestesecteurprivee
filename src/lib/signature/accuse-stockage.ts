@@ -1,6 +1,7 @@
 import "server-only";
 
 import { estTrace } from "@/lib/ceo/serveur";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 import { creerClientAdmin } from "@/lib/supabase/admin";
 
 import { genererAccusePdf } from "./accuse-pdf";
@@ -41,6 +42,7 @@ export async function accusePourSignature(signatureId: string): Promise<{ refere
     maillon: s.maillon_libelle ?? "",
     trace: estTrace(s.trace) ? s.trace : null,
     texteConsentement: s.texte_consentement ?? "",
+    document: (await lireNomDocumentPublic()).titre,
   });
   /* Jamais remplacé : si un autre envoi l'a rangé entre-temps, c'est ce fichier qui fait foi */
   const { error } = await supabase.storage.from(BUCKET).upload(chemin, octets, { contentType: "application/pdf", upsert: false });

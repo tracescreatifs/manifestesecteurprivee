@@ -4,7 +4,8 @@
   dans une seule transaction et journalisent la décision avec l'admin.
 */
 
-import { MANIFESTE_GRAS, neutraliserMiseEnForme, SIGNATURE_TASK_FORCE } from "@/lib/ceo/message";
+import { documentGras, neutraliserMiseEnForme, SIGNATURE_TASK_FORCE } from "@/lib/ceo/message";
+import { NOM_PAR_DEFAUT, type NomDocument } from "@/lib/nom-document";
 import { normaliserTelephone, normaliserTexte } from "@/lib/ceo/normaliser";
 import { CHAMPS, etatCampagne, type Champ } from "@/lib/signature/regles";
 import type { Bloc, DecisionVerification, EtatVerification, MotifVerification, StatutCommentaire, StatutManifeste } from "@/types/database";
@@ -131,8 +132,8 @@ export function comparerChamps(
 }
 
 /* Message après la validation d'un nouvel inscrit, avec son lien personnel (D93), mis en forme pour WhatsApp (D101) */
-export function messageValidation(prenom: string, lien: string): string {
-  return `Bonjour ${neutraliserMiseEnForme(prenom)},\n\nVotre signature du ${MANIFESTE_GRAS} est validée. Merci.\n\nVous pouvez retrouver votre accusé et compléter votre fiche avec ce lien :\n${lien}\n\n${SIGNATURE_TASK_FORCE}`;
+export function messageValidation(prenom: string, lien: string, n: NomDocument = NOM_PAR_DEFAUT): string {
+  return `Bonjour ${neutraliserMiseEnForme(prenom)},\n\nVotre signature ${documentGras(n, "du")} est validée. Merci.\n\nVous pouvez retrouver votre accusé et compléter votre fiche avec ce lien :\n${lien}\n\n${SIGNATURE_TASK_FORCE}`;
 }
 
 /* ----- Commentaires ----- */
@@ -149,22 +150,26 @@ export function avertirIntegration(nouveau: StatutCommentaire, statutManifeste: 
   return nouveau === "integre" && statutManifeste !== "redaction";
 }
 
-export type GroupeCommentaires<T> = { blocId: string | null; position: number; commentaires: T[] };
+export type GroupeCommentaires<T> = { blocId: string | null; page: number | null; position: number; commentaires: T[] };
 
 /*
   Regroupe les commentaires par paragraphe : d'abord les commentaires généraux, puis dans l'ordre du texte
-  courant ; un paragraphe qui n'existe plus dans la version courante vient à la fin.
+  courant ; un paragraphe qui n'existe plus dans la version courante vient à la fin. Mode PDF (prompt 10) :
+  les commentaires rattachés à une page du PDF officiel sont regroupés par page, dans l'ordre des pages, après
+  les paragraphes.
 */
-export function regrouperCommentaires<T extends { blocId: string | null; creeLe: string }>(
+export function regrouperCommentaires<T extends { blocId: string | null; creeLe: string; page?: number | null }>(
   commentaires: T[],
   blocs: Pick<Bloc, "id">[],
 ): GroupeCommentaires<T>[] {
   const ordre = new Map(blocs.map((b, i) => [b.id, i]));
   const groupes = new Map<string, GroupeCommentaires<T>>();
   for (const c of commentaires) {
-    const cle = c.blocId ?? "";
-    const position = c.blocId === null ? -1 : (ordre.get(c.blocId) ?? Number.MAX_SAFE_INTEGER);
-    const g = groupes.get(cle) ?? { blocId: c.blocId, position, commentaires: [] };
+    const page = c.page ?? null;
+    const cle = page !== null ? `page:${page}` : (c.blocId ?? "");
+    const position =
+      page !== null ? Number.MAX_SAFE_INTEGER / 2 + page : c.blocId === null ? -1 : (ordre.get(c.blocId) ?? Number.MAX_SAFE_INTEGER);
+    const g = groupes.get(cle) ?? { blocId: page !== null ? null : c.blocId, page, position, commentaires: [] };
     g.commentaires.push(c);
     groupes.set(cle, g);
   }

@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   /* Polices intégrées à l'accusé PDF, lues à l'exécution par les fonctions de l'espace CEO (D74) */
   outputFileTracingIncludes: {
     "/s/**": ["./src/assets/polices/*-latin.ttf"],
+    /* Mode PDF (prompt 10) : pages de signatures et document assemblé côté admin */
+    "/admin/**": ["./src/assets/polices/*-latin.ttf"],
   },
   turbopack: {
     rules: {

@@ -242,7 +242,7 @@ export async function enregistrerGoogleDoc(saisie: { url: string }): Promise<Res
     .order("cree_le", { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.google_doc_url === url) return { ok: true };
 
   const { error } = await supabase.from("manifestes").update({ google_doc_url: url }).eq("id", manifeste.id);
@@ -257,6 +257,69 @@ export async function enregistrerGoogleDoc(saisie: { url: string }): Promise<Res
     details: { url },
   });
   revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/* ----- Réglages du document : nom, genre, titre complet, sous-titre, phrase des signatures (prompt 10, D135) ----- */
+
+const schemaNomDocument = z.object({
+  nom: z.string().trim().min(2, "Indiquez le nom du document (2 caractères au moins).").max(80, "Nom trop long (80 caractères au plus)."),
+  feminin: z.boolean(),
+  titre: z.string().trim().min(2, "Indiquez le titre complet.").max(200, "Titre trop long (200 caractères au plus)."),
+  sousTitre: z.string().trim().max(300, "Sous-titre trop long (300 caractères au plus)."),
+  phrase: z.string().trim().max(300, "Phrase trop longue (300 caractères au plus)."),
+});
+
+export async function enregistrerNomDocument(saisie: {
+  nom: string;
+  feminin: boolean;
+  titre: string;
+  sousTitre: string;
+  phrase: string;
+}): Promise<ResultatAction> {
+  const acces = await exigerAdminActif();
+  if (!acces.ok) return acces;
+
+  const donnees = schemaNomDocument.safeParse(saisie);
+  if (!donnees.success) return { ok: false, erreur: donnees.error.issues[0]?.message ?? "Formulaire incomplet." };
+  const { nom, feminin, titre, sousTitre, phrase } = donnees.data;
+
+  const supabase = await creerClientServeur();
+  const { data: manifeste } = await supabase.from("manifestes").select("*").order("cree_le", { ascending: true }).limit(1).maybeSingle();
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
+  if (!("nom_document" in manifeste)) {
+    return { ok: false, erreur: "Exécutez d'abord supabase/migrations/0012_document_pdf.sql." };
+  }
+  /* Le document publié ne change plus de nom : le fichier diffusé porte celui-ci */
+  if (manifeste.statut === "publie") return { ok: false, erreur: "Le document est publié : son nom ne change plus." };
+
+  const avant = {
+    nom: manifeste.nom_document,
+    feminin: manifeste.nom_document_feminin,
+    titre: manifeste.titre,
+    sousTitre: manifeste.sous_titre ?? "",
+    phrase: manifeste.phrase_signatures,
+  };
+  const apres = { nom, feminin, titre, sousTitre, phrase };
+  const modifies = (Object.keys(apres) as (keyof typeof apres)[]).filter((k) => avant[k] !== apres[k]);
+  if (modifies.length === 0) return { ok: true };
+
+  const { error } = await supabase
+    .from("manifestes")
+    .update({ nom_document: nom, nom_document_feminin: feminin, titre, sous_titre: sousTitre || null, phrase_signatures: phrase })
+    .eq("id", manifeste.id);
+  if (error) return { ok: false, erreur: "Le nom n'a pas pu être enregistré. Réessayez." };
+
+  await journaliser({
+    acteurType: "admin",
+    acteurId: acces.admin.user_id,
+    action: "nom_document_modifie",
+    cibleType: "manifeste",
+    cibleId: manifeste.id,
+    details: { champs: modifies, nom, titre },
+  });
+  /* Le nom apparaît partout : admin, espace CEO, pages publiques */
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -285,7 +348,7 @@ export async function enregistrerModeleMessage(saisie: { modele: string }): Prom
     .order("cree_le", { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.modele_message_whatsapp === donnees.data.modele) return { ok: true };
 
   const { error } = await supabase
@@ -341,7 +404,7 @@ export async function enregistrerReglagesSignature(saisie: {
     .order("cree_le", { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
 
   const changements: { date_limite?: string; auto_validation?: boolean; whatsapp_task_force?: string | null } = {};
   if (new Date(manifeste.date_limite).getTime() !== dateLimite.getTime()) changements.date_limite = dateLimite.toISOString();
@@ -389,7 +452,7 @@ export async function enregistrerClotureDoleances(saisie: { cloture: string }): 
     .limit(1)
     .maybeSingle();
   if (erreurLecture) return { ok: false, erreur: "Exécutez d'abord la migration 0009 des doléances." };
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (new Date(manifeste.doleances_cloture).getTime() === cloture.getTime()) return { ok: true };
 
   const { error } = await supabase.from("manifestes").update({ doleances_cloture: cloture.toISOString() }).eq("id", manifeste.id);
@@ -431,7 +494,7 @@ export async function enregistrerConsentement(saisie: { texte: string }): Promis
     .order("cree_le", { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (!manifeste) return { ok: false, erreur: "Le Manifeste n'existe pas encore en base." };
+  if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (manifeste.texte_consentement === donnees.data.texte) return { ok: true };
 
   /* Toutes les signatures, même retirées : chacune garde le texte qu'elle a accepté */

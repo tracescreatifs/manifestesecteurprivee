@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
 
   const supabase = await creerClientServeur();
   const manifeste = await lireManifeste(supabase);
-  if (!manifeste) return refus("Le Manifeste n'existe pas encore en base : exécutez les données de départ.", 409);
+  if (!manifeste) return refus("Le document n'existe pas encore en base : exécutez les données de départ.", 409);
   if (manifeste.statut !== "redaction" && manifeste.statut !== "gele") {
     return refus("Les signatures sont closes : le texte ne peut plus être modifié.", 409);
   }
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   const nom = fichier.name || "texte.docx";
   if (/\.doc$/i.test(nom)) return refus("Ce fichier est au format .doc : enregistrez le fichier au format .docx.");
   if (!/\.docx$/i.test(nom)) return refus("Choisissez un fichier Word (.docx) téléchargé depuis le Google Doc.");
-  if (fichier.size > TAILLE_MAX_OCTETS) return refus("Le fichier dépasse 5 Mo. Un texte du Manifeste pèse bien moins : vérifiez le fichier.");
+  if (fichier.size > TAILLE_MAX_OCTETS) return refus("Le fichier dépasse 5 Mo. Un texte en Word pèse bien moins : vérifiez le fichier.");
   if (fichier.size === 0) return refus("Le fichier est vide.");
 
   const octets = new Uint8Array(await fichier.arrayBuffer());

@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+
 import { Copy, KeyRound, Link2, MessageCircle, RotateCcw, UserPlus, UserX } from "lucide-react";
 import { useState, useTransition, type FormEvent } from "react";
 
@@ -11,6 +13,7 @@ import { Modal } from "@/components/ui/modal";
 import { Toast, useToast } from "@/components/ui/toast";
 import { formaterJour } from "@/lib/dates";
 import { messageLienAdmin } from "@/lib/ceo/message";
+import type { NomDocument } from "@/lib/nom-document";
 
 import { couperAcces, genererLien, inviterAdmin, retablirAcces } from "./actions";
 
@@ -25,11 +28,12 @@ export type LigneAdmin = {
 
 type LienGenere = { lien: string; prenom: string; nom: string; type: "invite" | "recovery" };
 
-function messageWhatsApp({ lien, prenom, type }: LienGenere) {
-  return messageLienAdmin(type === "invite" ? "invite" : "reinitialisation", prenom, lien);
+function messageWhatsApp({ lien, prenom, type }: LienGenere, n: NomDocument) {
+  return messageLienAdmin(type === "invite" ? "invite" : "reinitialisation", prenom, lien, n);
 }
 
 export function OngletAdmins({ admins, moi }: { admins: LigneAdmin[]; moi: string }) {
+  const nomDocument = useNomDocument();
   const { message, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
   const [invitationOuverte, setInvitationOuverte] = useState(false);
@@ -236,7 +240,7 @@ export function OngletAdmins({ admins, moi }: { admins: LigneAdmin[]; moi: strin
                 Copier le lien
               </Button>
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(messageWhatsApp(lienGenere))}`}
+                href={`https://wa.me/?text=${encodeURIComponent(messageWhatsApp(lienGenere, nomDocument))}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={classesBouton("principal")}

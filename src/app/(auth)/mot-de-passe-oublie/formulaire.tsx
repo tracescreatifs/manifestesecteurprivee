@@ -4,7 +4,7 @@ import { ArrowLeft, Send } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { Encadre } from "@/components/admin/carte-auth";
+import { Encadre } from "@/components/admin/encadre";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";

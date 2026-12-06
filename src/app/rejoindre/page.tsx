@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { CircleSlash, Hourglass, PauseCircle } from "lucide-react";
 
+import { accord, LeNom, leNom } from "@/lib/nom-document";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 import { REGLAGES_ANNEXE } from "@/lib/signature/annexe";
 import { adresseDuSite, lirePageRejoindre } from "@/lib/signature/serveur";
 
@@ -9,27 +11,29 @@ import { EspaceCeoClient } from "../s/[jeton]/espace-ceo";
 
 /*
   Lien ouvert (/rejoindre) et lien de parrainage (/rejoindre?par=CODE) : un CEO absent de la liste
-  lit le Manifeste, s'inscrit à l'étape 1 (sa fiche et son lien personnel sont créés), puis signe sur son lien.
+  lit le document, s'inscrit à l'étape 1 (sa fiche et son lien personnel sont créés), puis signe sur son lien.
   Page publique, en noindex comme tout le site.
 */
 
-export const metadata: Metadata = {
-  title: "Signer le Manifeste",
-  referrer: "no-referrer",
-};
+/* Titre avec le nom du document en cours (D135) */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: `Signer ${leNom(await lireNomDocumentPublic())}`, referrer: "no-referrer" };
+}
 
 export default async function PageRejoindre({ searchParams }: { searchParams: Promise<{ par?: string }> }) {
   const { par } = await searchParams;
   const page = await lirePageRejoindre(typeof par === "string" ? par : null);
+  const nom = page?.nom ?? (await lireNomDocumentPublic());
+  const pasOuvert = `${LeNom(nom)} n'est pas encore ${accord(nom, "ouvert")} à la signature`;
 
   if (!page) {
-    return <EcranMessage icone={<Hourglass aria-hidden="true" strokeWidth={1.75} />} titre="Le Manifeste n'est pas encore ouvert à la signature" whatsapp={null} />;
+    return <EcranMessage icone={<Hourglass aria-hidden="true" strokeWidth={1.75} />} titre={pasOuvert} whatsapp={null} />;
   }
   if (page.etat === "pas_ouvert") {
     return (
       <EcranMessage
         icone={<Hourglass aria-hidden="true" strokeWidth={1.75} />}
-        titre="Le Manifeste n'est pas encore ouvert à la signature"
+        titre={pasOuvert}
         whatsapp={page.whatsappTaskForce}
       />
     );
@@ -76,6 +80,7 @@ export default async function PageRejoindre({ searchParams }: { searchParams: Pr
         annexe: [],
         /* Avant validation par un admin : aucun nom, seulement le nombre des signataires (D134) */
         autresSignataires: page.signataires,
+        nom: page.nom,
         commentaires: [],
         photoUrl: null,
         choix: { recontact: false, annuaire: false, photo_communication: false },
@@ -84,6 +89,7 @@ export default async function PageRejoindre({ searchParams }: { searchParams: Pr
         closDepuis: null,
         reglagesAnnexe: REGLAGES_ANNEXE,
         documentFinal: false,
+        phraseSignatures: page.phraseSignatures,
       }}
       doleances={null}
     />

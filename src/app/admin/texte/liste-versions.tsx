@@ -15,6 +15,8 @@ export type ResumeVersion = {
   numero: number;
   correctionMineure: boolean;
   signature: boolean;
+  /* PDF officiel (prompt 10) : pas de comparaison paragraphe par paragraphe */
+  pdf: boolean;
   resume: string;
   fichier: string | null;
   date: string;
@@ -65,6 +67,7 @@ export function ListeVersions({
                       Signature
                     </Chip>
                   ) : null}
+                  {v.pdf ? <Chip>PDF officiel</Chip> : null}
                   {v.correctionMineure ? <Chip>Correction mineure</Chip> : null}
                 </span>
               </div>
@@ -77,7 +80,7 @@ export function ListeVersions({
                 </span>
               </p>
               <div className="flex flex-wrap gap-x-3">
-                {v.numero > 1 ? (
+                {v.numero > 1 && !v.pdf && !versions.find((x) => x.numero === v.numero - 1)?.pdf ? (
                   <Link
                     href={`/admin/texte/comparer?de=${v.numero - 1}&a=${v.numero}`}
                     className="inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-medium text-eau hover:underline"
@@ -120,7 +123,7 @@ export function ListeVersions({
       >
         <p>
           Le contenu de la version {aRestaurer} sera repris dans une nouvelle version {courante + 1}. Rien n&apos;est
-          effacé. Pensez à remettre le Google Doc au même texte pour éviter un écart au prochain import.
+          effacé. En mode Word, pensez à remettre le Google Doc au même texte pour éviter un écart au prochain import.
         </p>
       </Modal>
       <Toast message={message} />

@@ -15,7 +15,7 @@ import { OngletMessages } from "./onglet-messages";
 export const metadata: Metadata = { title: "Réglages" };
 
 const ONGLETS = [
-  { cle: "manifeste", libelle: "Manifeste", href: "/admin/reglages", icone: FileText },
+  { cle: "manifeste", libelle: "Document", href: "/admin/reglages", icone: FileText },
   { cle: "admins", libelle: "Admins", href: "/admin/reglages?onglet=admins", icone: ShieldCheck },
   { cle: "messages", libelle: "Messages", href: "/admin/reglages?onglet=messages", icone: MessageCircle },
   { cle: "journal", libelle: "Journal", href: "/admin/reglages?onglet=journal", icone: History },
@@ -90,16 +90,29 @@ async function ReglagesManifeste() {
   if (!manifeste) {
     return (
       <p role="alert" className="text-erreur">
-        Le Manifeste n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
+        Le document n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
       </p>
     );
   }
   /* Le texte de consentement ne change plus dès qu'une signature existe (même retirée) */
-  const [{ count }, { data: doleances, error: erreurDoleances }] = await Promise.all([
+  const [{ count }, { data: doleances, error: erreurDoleances }, { data: complet }] = await Promise.all([
     supabase.from("signatures").select("id", { count: "exact", head: true }).eq("manifeste_id", manifeste.id),
     /* Lue à part : la page reste utilisable tant que la migration 0009 n'est pas exécutée */
     supabase.from("manifestes").select("doleances_cloture").eq("id", manifeste.id).maybeSingle(),
+    /* Toutes les colonnes : le nom du document (0012) n'existe pas avant la migration */
+    supabase.from("manifestes").select("*").eq("id", manifeste.id).maybeSingle(),
   ]);
+  const nom =
+    complet && "nom_document" in complet
+      ? {
+          court: complet.nom_document,
+          feminin: complet.nom_document_feminin,
+          titre: complet.titre,
+          sousTitre: complet.sous_titre ?? "",
+          phrase: complet.phrase_signatures,
+          publie: complet.statut === "publie",
+        }
+      : null;
 
   return (
     <OngletManifeste
@@ -110,6 +123,7 @@ async function ReglagesManifeste() {
       texteConsentement={manifeste.texte_consentement}
       consentementVerrouille={(count ?? 0) > 0}
       clotureDoleances={erreurDoleances || !doleances ? null : doleances.doleances_cloture}
+      nom={nom}
     />
   );
 }
@@ -126,7 +140,7 @@ async function ReglagesMessages() {
   if (!manifeste) {
     return (
       <p role="alert" className="text-erreur">
-        Le Manifeste n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
+        Le document n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
       </p>
     );
   }

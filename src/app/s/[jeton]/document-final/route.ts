@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { nomDeFichier, nomDocument } from "@/lib/nom-document";
 import { invitationDuJeton, JETON_VALIDE } from "@/lib/signature/serveur";
 import { creerClientAdmin } from "@/lib/supabase/admin";
 
@@ -21,14 +22,14 @@ export async function GET(_requete: Request, { params }: { params: Promise<{ jet
   const supabase = creerClientAdmin();
   const { data: manifeste } = await supabase
     .from("manifestes")
-    .select("statut, pdf_final_path")
+    .select("*")
     .eq("id", invitation.manifesteId)
     .maybeSingle();
   if (!manifeste || manifeste.statut !== "publie" || !manifeste.pdf_final_path) return introuvable();
 
   const { data } = await supabase.storage
     .from("exports")
-    .createSignedUrl(manifeste.pdf_final_path, 60, { download: "Manifeste-secteur-prive-senegalais-eau-assainissement.pdf" });
+    .createSignedUrl(manifeste.pdf_final_path, 60, { download: nomDeFichier(nomDocument(manifeste), "secteur-prive-senegalais-eau-assainissement.pdf") });
   if (!data?.signedUrl) return introuvable();
   return NextResponse.redirect(data.signedUrl, { status: 302, headers: PRIVE });
 }

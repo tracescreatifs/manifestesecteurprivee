@@ -487,6 +487,17 @@
   .ann-table .sg {
     padding: 0.4cqw 0.8cqw;
   }
+  /* Mode PDF (prompt 10) : page du PDF officiel en image, ou page de signatures sur la page de fond */
+  .pdf-feuille {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 2px;
+    box-shadow:
+      0 1px 2px rgba(20, 33, 43, 0.08),
+      0 10px 30px rgba(20, 33, 43, 0.08);
+  }
   /* Annexe réduite (D134) : « et N autres signataires », sur toute la largeur du tableau */
   .ann-table .ann-mention {
     grid-column: 1 / -1;

@@ -5,7 +5,9 @@ import { Tabs } from "@/components/ui/tabs";
 import { lireMaillons, lireListeCeo } from "@/lib/ceo/serveur";
 import { formaterDateLimite } from "@/lib/ceo/message";
 import { lireSiteUrl } from "@/lib/env";
+import { donneesPdf } from "@/lib/pdf/serveur";
 import { exigerSessionAdmin } from "@/lib/session-admin";
+import { reglagesDuManifeste } from "@/lib/signature/annexe";
 import { creerClientServeur } from "@/lib/supabase/server";
 import { lireManifeste, lireVersionCourante } from "@/lib/texte/serveur";
 import { lireCommentaires, lireVerification } from "@/lib/verification/serveur";
@@ -31,7 +33,7 @@ export default async function PageCeo({
   if (!manifeste) {
     return (
       <p role="alert" className="text-erreur">
-        Le Manifeste n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
+        Le document n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.
       </p>
     );
   }
@@ -58,6 +60,18 @@ export default async function PageCeo({
   }
 
   const nouveaux = commentaires.filter((c) => c.statut === "nouveau").length;
+  /*
+    Mode PDF (prompt 10) : numéro, dans le document, des pages commentées. Les pages de signatures s'insèrent à la
+    place de la page de signatures du PDF officiel ; leur nombre suit l'annexe actuelle (comme côté CEO).
+  */
+  const pdf = donneesPdf(version);
+  const reglagesAnnexe = reglagesDuManifeste(manifeste);
+  const pagesPdf = pdf
+    ? {
+        pageSignatures: pdf.pageSignatures,
+        pagesSignatures: Math.max(1, Math.ceil(((annexe ?? 0) + reglagesAnnexe.lignesVides) / reglagesAnnexe.parPage)),
+      }
+    : null;
   const onglets = (
     <Tabs
       libelle="Rubrique CEO"
@@ -93,7 +107,12 @@ export default async function PageCeo({
         siteUrl={siteUrl}
       />
     ) : actif === "commentaires" ? (
-      <OngletCommentaires commentaires={commentaires} blocs={version?.blocs ?? []} statutManifeste={manifeste.statut} />
+      <OngletCommentaires
+        commentaires={commentaires}
+        blocs={version?.blocs ?? []}
+        statutManifeste={manifeste.statut}
+        pagesPdf={pagesPdf}
+      />
     ) : null;
 
   return (

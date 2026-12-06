@@ -144,6 +144,20 @@ describe("comparaison, commentaires et messages", () => {
     expect(groupes[2].commentaires.map((c) => c.creeLe)).toEqual(["2026-11-23T08:00:00Z", "2026-11-23T10:00:00Z"]);
   });
 
+  it("regroupe les commentaires du mode PDF par page, dans l'ordre des pages", () => {
+    const groupes = regrouperCommentaires(
+      [
+        { blocId: null, page: 9, creeLe: "2026-11-23T10:00:00Z" },
+        { blocId: null, page: 4, creeLe: "2026-11-23T11:00:00Z" },
+        { blocId: null, page: null, creeLe: "2026-11-23T12:00:00Z" },
+        { blocId: null, page: 4, creeLe: "2026-11-23T09:00:00Z" },
+      ],
+      [],
+    );
+    expect(groupes.map((g) => g.page)).toEqual([null, 4, 9]);
+    expect(groupes[1].commentaires.map((c) => c.creeLe)).toEqual(["2026-11-23T09:00:00Z", "2026-11-23T11:00:00Z"]);
+  });
+
   it("avertit avant « Intégré » après le gel, et le message de validation est celui demandé", () => {
     expect(avertirIntegration("integre", "gele")).toBe(true);
     expect(avertirIntegration("integre", "redaction")).toBe(false);

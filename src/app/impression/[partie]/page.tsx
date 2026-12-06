@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import type { PartieDocument } from "@/components/document/document-a4";
 import { classesBouton } from "@/components/ui/button";
+import { FournisseurNomDocument } from "@/components/nom-document-contexte";
 import { lireDocument } from "@/lib/document/serveur";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 import { exigerSessionAdmin } from "@/lib/session-admin";
 import { creerClientServeur } from "@/lib/supabase/server";
 
@@ -26,6 +28,8 @@ export default async function PageImpression({ params }: { params: Promise<{ par
   if (!partie) notFound();
   const donnees = await lireDocument(await creerClientServeur());
   if (!donnees?.version) notFound();
+  /* Mode PDF (prompt 10) : le document est assemblé par le serveur, sans impression du navigateur */
+  if (donnees.pdf) redirect(`/admin/document/assemble/${partie}`);
   /* Impressions à partir du gel (D117) : en rédaction, le texte n'est pas encore celui que l'on signe */
   if (donnees.statut === "redaction") {
     return (
@@ -39,5 +43,9 @@ export default async function PageImpression({ params }: { params: Promise<{ par
       </main>
     );
   }
-  return <ImpressionDocument partie={partie} donnees={donnees} />;
+  return (
+    <FournisseurNomDocument nom={await lireNomDocumentPublic()}>
+      <ImpressionDocument partie={partie} donnees={donnees} />
+    </FournisseurNomDocument>
+  );
 }

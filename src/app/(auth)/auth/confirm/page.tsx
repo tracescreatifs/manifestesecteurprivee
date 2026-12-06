@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { CarteAuth } from "@/components/admin/carte-auth";
+import { duNom } from "@/lib/nom-document";
+import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 
 import { BoutonConfirmer, LienInvalide } from "./confirmer";
 
@@ -39,7 +41,7 @@ export default async function PageConfirmer({
     >
       <p className="text-texte-secondaire">
         {invitation
-          ? "Une invitation vous a été envoyée pour rejoindre l'espace admin de la plateforme du Manifeste. Continuez pour choisir votre mot de passe."
+          ? `Une invitation vous a été envoyée pour rejoindre l'espace admin de la plateforme ${duNom(await lireNomDocumentPublic())}. Continuez pour choisir votre mot de passe.`
           : "Continuez pour choisir un nouveau mot de passe."}
       </p>
       <BoutonConfirmer tokenHash={tokenHash} type={type} />

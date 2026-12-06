@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
 import { ActualisationAuto } from "@/components/admin/actualisation-auto";
+import { ApercuPdf } from "@/components/document/apercu-pdf";
 import { DocumentA4, type PartieDocument } from "@/components/document/document-a4";
 import { Button, classesBouton } from "@/components/ui/button";
 import { Toast, useToast } from "@/components/ui/toast";
 import { formaterDateHeureLongue } from "@/lib/dates";
 import { peutGererSurPlace, peutReglerAnnexe } from "@/lib/document/regles";
 import type { DonneesDocument } from "@/lib/document/serveur";
+import type { VuePdf } from "@/lib/pdf/modele";
 import {
   LIGNES_PAR_PAGE,
   LIGNES_VIDES,
@@ -18,6 +20,7 @@ import {
   type LigneAnnexeA4,
   type OrdreAnnexe,
   type ReglagesAnnexe,
+  paginerAnnexe,
 } from "@/lib/signature/annexe";
 import type { Bloc } from "@/types/database";
 
@@ -59,7 +62,16 @@ const DUREE_LIENS = 45 * 60_000;
 /* Lien signé sans son jeton : deux lectures successives de la même photo donnent la même clé */
 const sansJeton = (url: string | null | undefined) => (url ? url.split("?")[0] : null);
 
-export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument; maillons: string[] }) {
+export function EspaceDocument({
+  donnees,
+  maillons,
+  affichagePdf,
+}: {
+  donnees: DonneesDocument;
+  maillons: string[];
+  /* Mode PDF (prompt 10) : vue du dépôt et liens signés des images */
+  affichagePdf: { vue: VuePdf; liens: { pages: string[][]; fond: string[] } } | null;
+}) {
   const { message, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
   const [reglages, setReglages] = useState<ReglagesAnnexe>(donnees.reglages);
@@ -83,6 +95,13 @@ export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument
   const cleLignes = `${periode}|${JSON.stringify(donnees.lignes.map((l) => ({ ...l, image: sansJeton(l.image) })))}`;
   const [lignes, setLignes] = useState<{ cle: string; valeur: LigneAnnexeA4[] }>({ cle: cleLignes, valeur: donnees.lignes });
   if (lignes.cle !== cleLignes) setLignes({ cle: cleLignes, valeur: donnees.lignes });
+  /* Images du PDF : mêmes liens signés tant qu'ils sont valides, pour ne pas recharger les pages à chaque mise à jour */
+  const cleLiens = `${periode}|${affichagePdf ? JSON.stringify(affichagePdf.liens.pages.map((p) => p.map(sansJeton))) : ""}`;
+  const [liensPdf, setLiensPdf] = useState({ cle: cleLiens, valeur: affichagePdf?.liens ?? null });
+  if (liensPdf.cle !== cleLiens) setLiensPdf({ cle: cleLiens, valeur: affichagePdf?.liens ?? null });
+  const pagesSignatures = useMemo(() => paginerAnnexe(lignes.valeur, reglages), [lignes.valeur, reglages]);
+  const modePdf = affichagePdf !== null && liensPdf.valeur !== null;
+  const pageSig = affichagePdf?.vue.pageSignatures ?? 0;
 
   const enregistrer = () =>
     demarrer(async () => {
@@ -102,7 +121,9 @@ export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument
     ? "L'export en PDF est disponible à partir du gel du texte."
     : modifie
       ? "Enregistrez les réglages de l'annexe avant d'exporter."
-      : "Une fenêtre s'ouvre : choisissez Enregistrer en PDF.";
+      : modePdf
+        ? "Le document est assemblé sur le serveur, puis téléchargé directement (quelques secondes)."
+        : "Une fenêtre s'ouvre : choisissez Enregistrer en PDF.";
 
   return (
     <div className="grid gap-5">
@@ -119,9 +140,9 @@ export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument
             ) : (
               <a
                 key={partie}
-                href={`/impression/${partie}`}
-                target="_blank"
-                rel="noopener"
+                href={modePdf ? `/admin/document/assemble/${partie}` : `/impression/${partie}`}
+                target={modePdf ? undefined : "_blank"}
+                rel={modePdf ? undefined : "noopener"}
                 aria-label={nom}
                 className={classesBouton(partie === "complet" ? "principal" : "secondaire")}
               >
@@ -213,13 +234,24 @@ export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument
 
             <dl className="grid grid-cols-[minmax(0,110px)_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-filet pt-3 text-[14px]">
               <dt className="text-texte-secondaire">Format</dt>
-              <dd>A4 portrait</dd>
-              <dt className="text-texte-secondaire">Texte</dt>
-              <dd className="tabular-nums">{pages ? intervalle(1, pages.texte) : "mise en page en cours"}</dd>
-              <dt className="text-texte-secondaire">Annexe</dt>
-              <dd className="tabular-nums">
-                {!avecAnnexe ? "à partir du gel" : pages ? intervalle(pages.texte + 1, pages.texte + pages.annexe) : "mise en page en cours"}
-              </dd>
+              <dd>{modePdf ? "PDF officiel, pages de signatures produites" : "A4 portrait"}</dd>
+              {modePdf && affichagePdf ? (
+                <>
+                  <dt className="text-texte-secondaire">Texte</dt>
+                  <dd className="tabular-nums">{affichagePdf.vue.nombrePages - 1} pages du PDF officiel</dd>
+                  <dt className="text-texte-secondaire">Signatures</dt>
+                  <dd className="tabular-nums">{intervalle(pageSig, pageSig + pagesSignatures.length - 1)}</dd>
+                </>
+              ) : (
+                <>
+                  <dt className="text-texte-secondaire">Texte</dt>
+                  <dd className="tabular-nums">{pages ? intervalle(1, pages.texte) : "mise en page en cours"}</dd>
+                  <dt className="text-texte-secondaire">Annexe</dt>
+                  <dd className="tabular-nums">
+                    {!avecAnnexe ? "à partir du gel" : pages ? intervalle(pages.texte + 1, pages.texte + pages.annexe) : "mise en page en cours"}
+                  </dd>
+                </>
+              )}
               <dt className="text-texte-secondaire">Signataires</dt>
               <dd className="tabular-nums">{donnees.lignes.length}</dd>
               <dt className="text-texte-secondaire">Version</dt>
@@ -257,7 +289,11 @@ export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument
               <ol className="grid list-decimal gap-1.5 pl-5 text-[14.5px]">
                 <li>Vérifiez l&apos;aperçu.</li>
                 <li>Cliquez sur « Annexe seule », en tête de la rubrique, puis imprimez.</li>
-                <li>Glissez les pages derrière le texte imprimé.</li>
+                <li>
+                  {modePdf
+                    ? `Placez ces pages à la place de la page de signatures du document imprimé (page ${pageSig}).`
+                    : "Glissez les pages derrière le texte imprimé."}
+                </li>
               </ol>
             </section>
           ) : null}
@@ -282,15 +318,24 @@ export function EspaceDocument({ donnees, maillons }: { donnees: DonneesDocument
           {donnees.disponible && peutGererSurPlace(donnees.statut) ? (
             <SignatairesSurPlace signataires={donnees.surPlace} maillons={maillons} onMessage={afficher} />
           ) : null}
-          <DocumentA4
-            titre={version.titre}
-            sousTitre={version.sousTitre}
-            blocs={blocs}
-            brouillon={donnees.statut === "redaction"}
-            libelle={`Version ${version.numero}`}
-            annexe={avecAnnexe ? { lignes: lignes.valeur, ...reglages } : undefined}
-            onPages={setPages}
-          />
+          {modePdf && affichagePdf && liensPdf.valeur ? (
+            <ApercuPdf
+              pdf={affichagePdf.vue}
+              liens={liensPdf.valeur}
+              signatures={{ pages: pagesSignatures, parPage: reglages.parPage, phrase: donnees.phrase }}
+              libelle={`Version ${version.numero}`}
+            />
+          ) : (
+            <DocumentA4
+              titre={version.titre}
+              sousTitre={version.sousTitre}
+              blocs={blocs}
+              brouillon={donnees.statut === "redaction"}
+              libelle={`Version ${version.numero}`}
+              annexe={avecAnnexe ? { lignes: lignes.valeur, ...reglages } : undefined}
+              onPages={setPages}
+            />
+          )}
         </div>
       </div>
       <Toast message={message} />

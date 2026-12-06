@@ -1,5 +1,7 @@
 "use client";
 
+import { useNomDocument } from "@/components/nom-document-contexte";
+import { duNom, leNom } from "@/lib/nom-document";
 import { ListTodo, PenTool, Plus, Send, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -54,6 +56,7 @@ export function CarteDoleances({
   onSigner: () => void;
   onAnnonce: (message: string) => void;
 }) {
+  const nom = useNomDocument();
   const ouvert = donnees.etat === "ouvert";
   const [doleances, setDoleances] = useState<DoleanceCeo[]>(donnees.doleances);
   const [formulaire, setFormulaire] = useState(false);
@@ -141,7 +144,7 @@ export function CarteDoleances({
       </h2>
       <p className="text-[14.5px] text-texte-secondaire">
         Une doléance porte sur une difficulté que rencontre votre entreprise ou le secteur, et sur ce qui aiderait. Les
-        commentaires, eux, portent sur le texte du Manifeste.
+        commentaires, eux, portent sur le texte {duNom(nom)}.
       </p>
       <p className="text-[14.5px] text-texte-secondaire">
         Elle est lue uniquement par {EXPEDITEUR}. Elle pourra être publiée plus tard, sans votre nom ni celui de votre
@@ -173,7 +176,7 @@ export function CarteDoleances({
                 className="inline-flex min-h-11 w-fit items-center gap-1.5 font-medium text-eau underline underline-offset-2 [&_svg]:size-4"
               >
                 <PenTool aria-hidden="true" strokeWidth={1.75} />
-                Pensez aussi à signer le Manifeste
+                Pensez aussi à signer {leNom(nom)}
               </button>
             ) : null}
           </div>

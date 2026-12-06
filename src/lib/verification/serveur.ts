@@ -69,6 +69,8 @@ export type CommentaireAdmin = {
   id: string;
   invitationId: string;
   blocId: string | null;
+  /* Mode PDF (prompt 10) : page du PDF officiel commentée, ou null */
+  page: number | null;
   texte: string;
   statut: StatutCommentaire;
   note: string;
@@ -228,7 +230,8 @@ export async function lireCommentaires(supabase: Client, manifesteId: string): P
     supabase
       .from("commentaires")
       .select(
-        "id, invitation_id, manifeste_version_id, bloc_id, texte, statut, note_admin, traite_par, traite_le, cree_le, " +
+        /* « * » : la colonne page (migration 0012) est lue si elle existe, sans erreur avant son exécution */
+        "*, " +
           "invitation:invitations(personne:personnes(prenom, nom), entreprise:entreprises(nom))",
       )
       .in("manifeste_version_id", ids)
@@ -240,6 +243,7 @@ export async function lireCommentaires(supabase: Client, manifesteId: string): P
     invitation_id: string;
     manifeste_version_id: string;
     bloc_id: string | null;
+    page?: number | null;
     texte: string;
     statut: StatutCommentaire;
     note_admin: string | null;
@@ -257,6 +261,7 @@ export async function lireCommentaires(supabase: Client, manifesteId: string): P
       id: c.id,
       invitationId: c.invitation_id,
       blocId: c.bloc_id,
+      page: c.page ?? null,
       texte: c.texte,
       statut: c.statut,
       note: c.note_admin ?? "",
