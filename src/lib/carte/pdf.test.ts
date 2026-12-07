@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { DonneesPdf } from "@/lib/pdf/modele";
 
-import { validerCarte, saisieVide } from "./modele";
-import { produireCartesPdf } from "./pdf";
+import { ATTENTES_MAX, FONCTION_MAX, PARTAGE_MAX, PRECISION_MAX, REPRESENTANT_MAX, SECTEUR_MAX, saisieVide, validerCarte } from "./modele";
+import { mesurerCartes, produireCartesPdf } from "./pdf";
 
 /* Données de test générées ici (jamais réelles) : une page de fond A4 et deux cartes */
 const A4 = [595.28, 841.89] as const;
@@ -54,6 +54,64 @@ function carteDeTest(longue: boolean) {
   if (!r.ok) throw new Error(JSON.stringify(r.champs));
   return r.carte;
 }
+
+/* Texte de test de n caractères exactement, en mots de longueur ordinaire */
+const texteDe = (n: number, mot: string) => `${`${mot} `.repeat(Math.ceil(n / (mot.length + 1)))}`.slice(0, n).trimEnd().padEnd(n, "x");
+
+/* Carte entièrement remplie : toutes les cases, tous les choix, précisions et attentes au maximum de caractères */
+function carteMaximale() {
+  const r = validerCarte({
+    ...saisieVide(texteDe(REPRESENTANT_MAX, "Représentant"), texteDe(FONCTION_MAX, "Fonction")),
+    secteur: texteDe(SECTEUR_MAX, "Secteur"),
+    financement: true,
+    financement_montant: "999 999 999 999 999",
+    capital: true,
+    capital_precision: texteDe(PRECISION_MAX, "Précision"),
+    mutualisation: true,
+    mutualisation_precision: texteDe(PRECISION_MAX, "Mutualisation"),
+    emplois: true,
+    emplois_total: "9 999 999",
+    emplois_femmes: "9 999 999",
+    emplois_jeunes: "9 999 999",
+    integrite: true,
+    integrite_etat: "en_cours",
+    gestion_eau: true,
+    eau_pertes: true,
+    eau_reutilisation: true,
+    eau_solaire: true,
+    partage: true,
+    partage_precision: texteDe(PARTAGE_MAX, "Expertise"),
+    capacites: true,
+    rse: true,
+    rse_montant: "999 999 999 999 999",
+    groupes: true,
+    groupe_fonds_bleu: true,
+    groupe_contenu_local: true,
+    groupe_paiements: true,
+    attentes: texteDe(ATTENTES_MAX, "Attente"),
+  });
+  if (!r.ok) throw new Error(JSON.stringify(r.champs));
+  return r.carte;
+}
+
+describe("carte entièrement remplie", () => {
+  const e = {
+    carte: carteMaximale(),
+    entreprise: "Entreprise de test au nom officiel particulièrement long, Société anonyme",
+    reference: "MSP-2026-9999",
+    enregistreeLe: "2026-12-09T23:59:00Z",
+  };
+  it("tient sur une seule page A4, sans texte coupé, sur la page de fond comme en mode Word", async () => {
+    const [avecFond] = await mesurerCartes([e], { pdf: PDF, avecFond: true, nom: NOM });
+    const [sansFond] = await mesurerCartes([e], { pdf: null, avecFond: false, nom: NOM });
+    expect(avecFond.tient).toBe(true);
+    expect(sansFond.tient).toBe(true);
+    expect(avecFond.echelle).toBeGreaterThanOrEqual(0.7);
+    const octets = await produireCartesPdf([e], { pdf: PDF, fond: await fondDeTest(), nom: NOM });
+    expect((await PDFDocument.load(octets)).getPageCount()).toBe(1);
+    if (process.env.SORTIE_CARTE_MAX) await import("node:fs/promises").then((fs) => fs.writeFile(process.env.SORTIE_CARTE_MAX as string, octets));
+  });
+});
 
 describe("produireCartesPdf", () => {
   it("produit une page par carte, sur la page de fond, même avec des précisions longues", async () => {

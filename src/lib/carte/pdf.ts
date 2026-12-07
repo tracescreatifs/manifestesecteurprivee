@@ -52,15 +52,18 @@ type Contexte = {
 };
 
 /*
-  Mise en page à une échelle donnée : renvoie la hauteur utilisée ; dessine seulement si dessiner vaut vrai.
+  Mise en page à une échelle donnée : renvoie la hauteur utilisée et si un texte serait coupé ; dessine seulement si dessiner vaut vrai.
   La page se mesure d'abord, puis l'échelle se réduit (jusqu'à 70 %) si des précisions longues ne tiennent pas.
 */
-function mettreEnPage(c: Contexte, e: CartePourPdf, nom: NomDocument, echelle: number, dessiner: boolean): number {
+function mettreEnPage(c: Contexte, e: CartePourPdf, nom: NomDocument, echelle: number, dessiner: boolean): { hauteur: number; tronque: boolean } {
   const { page, polices } = c;
   const t = (n: number) => n * echelle;
   let y = c.haut;
+  let tronque = false;
   const ecrire = (texte: string, police: PDFFont, taille: number, couleurTexte: RGB, x: number, largeur: number, maxLignes = 20) => {
     const lignes = couper(texte, police, taille, largeur, maxLignes);
+    /* Texte coupé par « … » : l'échelle se réduit avant d'en arriver là */
+    if (lignes.length === maxLignes && couper(texte, police, taille, largeur, maxLignes + 1).length > maxLignes) tronque = true;
     for (const l of lignes) {
       y -= taille * INTERLIGNE;
       if (dessiner) page.drawText(l, { x, y: y + taille * 0.24, size: taille, font: police, color: couleurTexte });
@@ -97,7 +100,9 @@ function mettreEnPage(c: Contexte, e: CartePourPdf, nom: NomDocument, echelle: n
   if (dessiner) page.drawLine({ start: { x: c.x, y }, end: { x: c.x + c.largeur, y }, thickness: 0.6, color: c.principale });
   y -= t(6);
 
-  /* Les dix engagements : case cochée ou vide, numéro, libellé, puis les précisions sous les cases cochées */
+  /* Phrase d'engagement de l'annexe 2, puis les dix engagements : case cochée ou vide, numéro, libellé, puis les précisions sous les cases cochées */
+  ecrire(LIBELLES_CARTE.engagement, polices.sans, t(10), TEXTE, c.x, c.largeur, 3);
+  y -= t(5);
   const retrait = 19 * MM;
   ENGAGEMENTS.forEach((cle, i) => {
     const coche = e.carte[cle];
@@ -122,7 +127,7 @@ function mettreEnPage(c: Contexte, e: CartePourPdf, nom: NomDocument, echelle: n
     }
     ecrire(LIBELLES_CARTE[cle], coche ? polices.gras : polices.sans, taille, coche ? TEXTE : GRIS, c.x + retrait * 0.62, c.largeur - retrait * 0.62, 3);
     if (coche) {
-      for (const d of detailsEngagement(e.carte, cle)) ecrire(d, polices.sans, t(9), c.principale, c.x + retrait * 0.62, c.largeur - retrait * 0.62, 4);
+      for (const d of detailsEngagement(e.carte, cle)) ecrire(d, polices.sans, t(9), c.principale, c.x + retrait * 0.62, c.largeur - retrait * 0.62, 8);
     }
     y -= t(3.2);
   });
@@ -148,7 +153,38 @@ function mettreEnPage(c: Contexte, e: CartePourPdf, nom: NomDocument, echelle: n
     2,
   );
   ecrire("Montants et nombres indicatifs, déclarés par l'entreprise.", polices.italique, t(9), GRIS, c.x, c.largeur, 2);
-  return c.haut - y;
+  return { hauteur: c.haut - y, tronque };
+}
+
+/* Échelle retenue pour une carte : 1, réduite par pas de 5 % (jusqu'à 70 %) tant que le texte déborde ou serait coupé */
+function choisirEchelle(c: Contexte, e: CartePourPdf, nom: NomDocument): { echelle: number; tient: boolean } {
+  const disponible = c.haut - c.bas;
+  let echelle = 1;
+  for (;;) {
+    const m = mettreEnPage(c, e, nom, echelle, false);
+    const tient = m.hauteur <= disponible && !m.tronque;
+    if (tient || echelle <= 0.7 + 1e-9) return { echelle, tient };
+    echelle -= 0.05;
+  }
+}
+
+function contexteCarte(page: PDFPage, polices: Polices, fond: PDFEmbeddedPage | null, pdf: DonneesPdf | null): Contexte {
+  const { width: L, height: H } = page.getSize();
+  const zone = pdf?.zone ?? ZONE_PAR_DEFAUT;
+  const couleurs = pdf?.couleurs ?? COULEURS_PAR_DEFAUT;
+  const principale = couleur(couleurs.principale);
+  const accent = couleur(couleurs.accent);
+  return {
+    page,
+    polices,
+    principale,
+    accent,
+    titreSerif: pdf?.titreSerif ?? true,
+    x: zone.margeMm * MM,
+    largeur: L - 2 * zone.margeMm * MM,
+    haut: H - (fond ? zone.hautMm : 26) * MM,
+    bas: (fond ? zone.basMm : 20) * MM,
+  };
 }
 
 function dessinerCarte(
@@ -161,29 +197,28 @@ function dessinerCarte(
 ) {
   const { width: L, height: H } = page.getSize();
   if (fond) page.drawPage(fond, { x: 0, y: 0, width: L, height: H });
-  const zone = pdf?.zone ?? ZONE_PAR_DEFAUT;
-  const couleurs = pdf?.couleurs ?? COULEURS_PAR_DEFAUT;
-  const principale = couleur(couleurs.principale);
-  const accent = couleur(couleurs.accent);
+  const c = contexteCarte(page, polices, fond, pdf);
   if (!fond) {
     /* Mode Word : filet doré en tête de page, comme le document */
-    page.drawLine({ start: { x: zone.margeMm * MM, y: H - 18 * MM }, end: { x: L - zone.margeMm * MM, y: H - 18 * MM }, thickness: 1.1, color: accent });
+    page.drawLine({ start: { x: c.x, y: H - 18 * MM }, end: { x: L - c.x, y: H - 18 * MM }, thickness: 1.1, color: c.accent });
   }
-  const c: Contexte = {
-    page,
-    polices,
-    principale,
-    accent,
-    titreSerif: pdf?.titreSerif ?? true,
-    x: zone.margeMm * MM,
-    largeur: L - 2 * zone.margeMm * MM,
-    haut: H - (fond ? zone.hautMm : 26) * MM,
-    bas: (fond ? zone.basMm : 20) * MM,
-  };
-  const disponible = c.haut - c.bas;
-  let echelle = 1;
-  while (echelle > 0.7 && mettreEnPage(c, e, nom, echelle, false) > disponible) echelle -= 0.05;
-  mettreEnPage(c, e, nom, echelle, true);
+  mettreEnPage(c, e, nom, choisirEchelle(c, e, nom).echelle, true);
+}
+
+/* Mesure sans dessiner : échelle retenue pour chaque carte et si elle tient entière sur sa page (tests, prompt 11.2) */
+export async function mesurerCartes(
+  cartes: CartePourPdf[],
+  options: { pdf: DonneesPdf | null; avecFond: boolean; nom: NomDocument },
+): Promise<{ echelle: number; tient: boolean }[]> {
+  const { doc, polices } = await nouveauDocument("Mesure");
+  const avecFond = options.avecFond && options.pdf !== null;
+  const largeur = (avecFond && options.pdf ? options.pdf.fond.largeurMm : A4.largeurMm) * MM;
+  const hauteur = (avecFond && options.pdf ? options.pdf.fond.hauteurMm : A4.hauteurMm) * MM;
+  const page = doc.addPage([largeur, hauteur]);
+  /* Seule la présence du fond compte pour la zone de texte : un objet vide en tient lieu */
+  const fond = avecFond ? ({} as PDFEmbeddedPage) : null;
+  const c = contexteCarte(page, polices, fond, avecFond ? options.pdf : null);
+  return cartes.map((e) => choisirEchelle(c, e, options.nom));
 }
 
 /* Un PDF : une page par carte, dans l'ordre donné (ordre de l'annexe pour l'export de toutes les cartes) */

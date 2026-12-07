@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour à la fin de chaque prompt. Dernière mise à jour : prompt 11, 6 décembre 2026.
+Mis à jour à la fin de chaque prompt. Dernière mise à jour : prompt 11.2, 7 décembre 2026.
 
 ---
 
@@ -33,6 +33,7 @@ Selon la partie 17 du cahier des charges, avec l'ordre des lots modifié par D26
 | 06c | Annexe réduite pour un inscrit du lien ouvert ou par parrainage non encore validé : sa ligne et le nombre des autres signataires seulement, filtré sur le serveur (D134) | `main` | 20 novembre 2026 | En cours de validation |
 | 10 | Document officiel en PDF (Déclaration d'Abu Dhabi, D135 à D143) : nom du document configurable, dépôt du PDF officiel et de la page de fond, lecture CEO en images avec version texte et commentaires par page, pages de signatures dans la charte du document, document assemblé (complet, texte seul, annexe seule) et publication | `main` | 9 décembre 2026 | En cours de validation |
 | 11 | Carte d'engagement en ligne (annexe 2 de la Déclaration d'Abu Dhabi, D144 à D150) : formulaire facultatif après la signature, résumé et PDF côté CEO, lecture seule après la clôture ; fiche, saisie par un admin, filtre « Signé sans carte », rappel WhatsApp, tableau de bord, exports CSV et PDF côté admin | `feat/carte-engagement` (fusion dans `main` sur demande de Ziza) | 9 décembre 2026 | En cours de validation |
+| 11.2 | Carte d'engagement : libellés conformes au texte officiel de l'annexe 2 (D145), phrase d'engagement dans le formulaire, le résumé et le PDF, saisie par un admin à la troisième personne, carte entièrement remplie sur une page A4 | `feat/carte-engagement` (fusion dans `main` sur demande de Ziza) | 9 décembre 2026 | En cours de validation |
 | Tests et nettoyage | Tests sur l'URL Vercel, puis nettoyage des données de test (script 9000, exécuté par Ziza seulement) | `main` | 21 et 22 novembre 2026 | À faire |
 | Envoi | Envoi des liens aux CEO | `main` | 23 novembre 2026 | À faire |
 | Partenaires 1 | À partir du 24 novembre, sur sa branche : registre réservé aux admins (fiches des partenaires avec logo, engagements, documents joints, thèmes de doléances), avec son audit (lot b ci-dessous) | `feat/...` | Après le 24 novembre 2026 | À faire |
@@ -216,7 +217,6 @@ Selon la partie 19 du cahier des charges.
 | Confirmation de « Axes transversaux » comme cinquième maillon | Avant l'import de la liste | À fournir |
 | Confirmation de la clôture des doléances | Avant la publication | Fourni : le 31 décembre 2026 à 23 h 59, heure de Dakar (D111) |
 | Test du modèle Word après passage dans Google Docs | Avant le prompt 03 | À fournir |
-| Texte exact de l'annexe 2 (carte d'engagement) pour vérifier les libellés du formulaire et du PDF (D145) | Avant l'envoi des rappels de la carte | À fournir |
 | Thèmes de doléances issus des tables du déjeuner du 22 octobre (à défaut, les 6 thèmes de départ, D23) | Avant la publication | À fournir |
 
 ---

@@ -126,7 +126,7 @@ export function SaisieCarte({
             Recopiez la carte remise sur papier. Elle est enregistrée comme saisie par un admin, rattachée à la signature de cette
             entreprise.
           </p>
-          <FormulaireCarte id="carte-admin" entreprise={cible.entreprise} saisie={saisie} erreurs={erreurs} onChange={changer} />
+          <FormulaireCarte id="carte-admin" mode="admin" entreprise={cible.entreprise} saisie={saisie} erreurs={erreurs} onChange={changer} />
         </>
       ) : null}
     </Modal>

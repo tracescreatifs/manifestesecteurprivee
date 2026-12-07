@@ -3,8 +3,8 @@ import { Check } from "lucide-react";
 import { LIBELLES_CARTE, resumeCarte, type Carte } from "@/lib/carte/modele";
 
 /*
-  Résumé lisible d'une carte d'engagement enregistrée (prompt 11) : identité, engagements cochés dans l'ordre de
-  l'annexe 2 avec leur numéro et leurs précisions, puis les attentes. Utilisé par l'espace CEO et la fiche de l'admin.
+  Résumé lisible d'une carte d'engagement enregistrée (prompt 11) : identité, phrase d'engagement de l'annexe 2,
+  engagements cochés dans l'ordre de l'annexe 2 avec leur numéro et leurs précisions, puis les attentes. Utilisé par l'espace CEO et la fiche de l'admin.
 */
 export function ResumeCarte({ carte, entreprise }: { carte: Carte; entreprise?: string }) {
   const lignes = resumeCarte(carte);
@@ -28,6 +28,7 @@ export function ResumeCarte({ carte, entreprise }: { carte: Carte; entreprise?: 
           {carte.representant}, {carte.representant_fonction}
         </dd>
       </dl>
+      <p className="leading-snug">{LIBELLES_CARTE.engagement}</p>
       <ul className="grid gap-2">
         {lignes.map((l) => (
           <li key={l.cle} className="flex items-start gap-2.5">

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ENGAGEMENTS,
+  LIBELLES_CARTE,
+  LIBELLES_COURTS,
   carteDepuisLigne,
   codeDepuisErreur,
   etatCarte,
@@ -140,8 +143,36 @@ describe("résumé et aller-retour", () => {
 
   it("historise la version et les libellés", () => {
     const m = modeleCarte();
-    expect(m.version).toMatch(/annexe-2/);
+    expect(m.version).toBe("annexe-2-v1");
     expect(m.libelles.rse).toMatch(/O'lèle/);
+    expect(m.libelles.engagement).toBe(LIBELLES_CARTE.engagement);
+  });
+});
+
+/* Texte officiel de l'annexe 2 (PDF officiel, page 11), qui fait foi (prompt 11.2, D145) */
+describe("libellés de l'annexe 2", () => {
+  it("reprend mot pour mot la phrase d'engagement et les dix engagements, dans l'ordre", () => {
+    expect(LIBELLES_CARTE.engagement).toBe("Je m'engage, à titre volontaire, à contribuer au programme collectif sous les formes suivantes :");
+    expect(ENGAGEMENTS.map((e) => LIBELLES_CARTE[e])).toEqual([
+      "Investissement ou mobilisation de financement",
+      "Participation au capital de SEN'EAU ou d'une société de projet PPP (Autoroutes de l'eau, assainissement, etc.)",
+      "Mutualisation : groupement, consortium ou société de projet commune (références, moyens, finances)",
+      "Création d'emplois locaux",
+      "Politique d'intégrité et de conformité en place ou en cours d'adoption",
+      "Objectifs de gestion responsable de l'eau",
+      "Solution, référence ou expertise à partager",
+      "Programme de renforcement des capacités avec le Ministère (benchmarking international inclus)",
+      "Contribution RSE au guichet social du Fonds O'lèle",
+      "Participation aux groupes de travail",
+    ]);
+    expect(LIBELLES_CARTE.attentes).toBe("Ce que j'attends en retour (contacts, partenariats, financements)");
+  });
+  it("garde les sous-champs et l'aide courte", () => {
+    expect(LIBELLES_CARTE.capital_precision).toBe("Précision");
+    expect([LIBELLES_CARTE.emplois_total, LIBELLES_CARTE.emplois_femmes, LIBELLES_CARTE.emplois_jeunes]).toEqual(["Nombre indicatif", "Dont femmes", "Dont jeunes"]);
+    expect([LIBELLES_CARTE.integrite_en_place, LIBELLES_CARTE.integrite_en_cours]).toEqual(["En place", "En cours d'adoption"]);
+    expect(LIBELLES_CARTE.indicatif).toBe("Les montants et les nombres sont indicatifs.");
+    expect(LIBELLES_COURTS.financement).toBe("Financement");
   });
 });
 

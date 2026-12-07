@@ -32,22 +32,23 @@ export const CLE_VALIDE = /^[A-Za-z0-9-]{16,64}$/;
 
 export const LIBELLES_CARTE = {
   titre: "Carte d'engagement",
-  introduction: "Cochez les formes de soutien de votre entreprise au programme collectif. Les montants et les nombres sont indicatifs.",
+  engagement: "Je m'engage, à titre volontaire, à contribuer au programme collectif sous les formes suivantes :",
+  indicatif: "Les montants et les nombres sont indicatifs.",
   entreprise: "Entreprise",
   secteur: "Secteur d'activité",
   representant: "Représentant légal",
   representant_fonction: "Fonction",
-  financement: "Investissement ou mobilisation de financements",
+  financement: "Investissement ou mobilisation de financement",
   financement_montant: "Montant indicatif (FCFA)",
-  capital: "Participation au capital de SEN'EAU ou d'une société de projet PPP",
-  capital_precision: "Précision (par exemple : Autoroutes de l'eau, assainissement)",
+  capital: "Participation au capital de SEN'EAU ou d'une société de projet PPP (Autoroutes de l'eau, assainissement, etc.)",
+  capital_precision: "Précision",
   mutualisation: "Mutualisation : groupement, consortium ou société de projet commune (références, moyens, finances)",
   mutualisation_precision: "Précision",
-  emplois: "Emplois locaux",
+  emplois: "Création d'emplois locaux",
   emplois_total: "Nombre indicatif",
   emplois_femmes: "Dont femmes",
   emplois_jeunes: "Dont jeunes",
-  integrite: "Politique d'intégrité et de conformité",
+  integrite: "Politique d'intégrité et de conformité en place ou en cours d'adoption",
   integrite_en_place: "En place",
   integrite_en_cours: "En cours d'adoption",
   gestion_eau: "Objectifs de gestion responsable de l'eau",
@@ -91,7 +92,7 @@ export type CleEngagement = (typeof ENGAGEMENTS)[number];
 
 /* Libellés courts (tableau de bord, colonnes du CSV) */
 export const LIBELLES_COURTS: Record<CleEngagement, string> = {
-  financement: "Financements",
+  financement: "Financement",
   capital: "Capital SEN'EAU ou PPP",
   mutualisation: "Mutualisation",
   emplois: "Emplois locaux",

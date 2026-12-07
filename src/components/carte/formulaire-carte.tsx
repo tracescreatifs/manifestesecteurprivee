@@ -22,6 +22,8 @@ import {
   d'une carte remise sur papier). Libellés de l'annexe 2, dans l'ordre ; les précisions et montants n'apparaissent
   que quand la case est cochée. Montants avec séparateurs de milliers et clavier numérique sur téléphone.
   L'entreprise n'est pas modifiable ici : c'est celle de la signature.
+  En saisie par un admin, les formules de l'interface passent à la troisième personne ; la phrase d'engagement de
+  l'annexe 2 reste à la première personne, comme sur la carte papier (prompt 11.2).
 */
 
 const CHAMP =
@@ -34,6 +36,7 @@ export function FormulaireCarte({
   saisie,
   erreurs,
   onChange,
+  mode = "ceo",
 }: {
   /* Préfixe des identifiants (deux formulaires ne se mélangent jamais) */
   id: string;
@@ -41,6 +44,8 @@ export function FormulaireCarte({
   saisie: SaisieCarte;
   erreurs: Partial<Record<ChampCarte, string>>;
   onChange: <C extends keyof SaisieCarte>(champ: C, valeur: SaisieCarte[C]) => void;
+  /* « ceo » : le CEO remplit sa carte ; « admin » : un admin recopie une carte remise sur papier */
+  mode?: "ceo" | "admin";
 }) {
   const idChamp = (c: ChampCarte) => `${id}-${c}`;
   const idErreur = (c: ChampCarte) => `${id}-erreur-${c}`;
@@ -187,10 +192,14 @@ export function FormulaireCarte({
         {texte("representant_fonction", LIBELLES_CARTE.representant_fonction, FONCTION_MAX, { autoComplete: "organization-title" })}
       </div>
 
-      <fieldset className="grid gap-2" aria-describedby={decrit("engagements", `${id}-aide-engagements`)}>
-        <legend className="mb-1 font-titre text-[17px] font-normal">Vos engagements</legend>
-        <p id={`${id}-aide-engagements`} className="text-[13.5px] text-texte-secondaire">
-          {LIBELLES_CARTE.introduction}
+      <fieldset className="grid gap-2" aria-describedby={decrit("engagements", `${id}-phrase-engagement`, `${id}-aide-engagements`)}>
+        <legend className="mb-1 font-titre text-[17px] font-normal">{mode === "admin" ? "Engagements de l'entreprise" : "Vos engagements"}</legend>
+        {/* Phrase de l'annexe 2, à la première personne : c'est le texte de la carte */}
+        <p id={`${id}-phrase-engagement`} className="text-[15px] leading-snug text-encre">
+          {LIBELLES_CARTE.engagement}
+        </p>
+        <p id={`${id}-aide-engagements`} className="text-[13px] text-texte-secondaire">
+          {LIBELLES_CARTE.indicatif}
         </p>
         {erreur("engagements")}
         <ol className="grid gap-1">
