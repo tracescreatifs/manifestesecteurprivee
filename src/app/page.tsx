@@ -1,7 +1,8 @@
 import { Apparition } from "@/components/apparition";
+import { DrapeauOndulant } from "@/components/drapeau";
 import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
 
-/* Accueil : titre complet du document en cours (D135), sous-titre s'il existe */
+/* Accueil : drapeau du Sénégal (R2, prompt 11.1), titre complet du document en cours (D135), sous-titre s'il existe */
 export const dynamic = "force-dynamic";
 
 export default async function Accueil() {
@@ -12,6 +13,7 @@ export default async function Accueil() {
       className="flex min-h-dvh items-center justify-center px-4 py-12 sm:px-8"
     >
       <Apparition className="w-full max-w-2xl text-center">
+        <DrapeauOndulant className="mx-auto mb-6" />
         <h1 className="font-titre text-[28px] leading-tight font-normal tracking-[-0.01em] text-balance text-encre sm:text-[40px]">
           {nom.titre.replace(/\s*\n\s*/g, " ")}
         </h1>
