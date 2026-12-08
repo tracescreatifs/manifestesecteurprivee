@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { MessageSquareText, ShieldCheck, Users } from "lucide-react";
 
 import { Tabs } from "@/components/ui/tabs";
+import { lireCartes } from "@/lib/carte/admin";
 import { lireMaillons, lireListeCeo } from "@/lib/ceo/serveur";
-import { formaterDateLimite } from "@/lib/ceo/message";
+import { formaterDateLimite, MODELE_RAPPEL_CARTE_ORIGINE } from "@/lib/ceo/message";
 import { lireSiteUrl } from "@/lib/env";
 import { donneesPdf } from "@/lib/pdf/serveur";
 import { exigerSessionAdmin } from "@/lib/session-admin";
@@ -38,7 +39,7 @@ export default async function PageCeo({
     );
   }
 
-  const [{ lignes, recentes }, maillons, verification, commentaires, version, { count: annexe }] = await Promise.all([
+  const [{ lignes, recentes }, maillons, verification, commentaires, version, { count: annexe }, cartes] = await Promise.all([
     lireListeCeo(supabase, manifeste.id),
     lireMaillons(supabase),
     lireVerification(supabase, manifeste.id),
@@ -50,6 +51,8 @@ export default async function PageCeo({
       .eq("manifeste_id", manifeste.id)
       .eq("validee", true)
       .is("retiree_le", null),
+    /* Cartes d'engagement (prompt 11) : indisponibles tant que la migration 0013 n'est pas exécutée */
+    lireCartes(supabase, manifeste.id).catch(() => ({ disponible: false, parInvitation: {}, parSignature: {} })),
   ]);
 
   let siteUrl: string | null = null;
@@ -130,7 +133,18 @@ export default async function PageCeo({
       annexe={annexe ?? 0}
       ficheInitiale={actif === "liste" && typeof fiche === "string" ? fiche : null}
       fileInitiale={actif === "liste" && file === "relance"}
-      filtreInitial={filtre === "a_envoyer" || filtre === "envoye" || filtre === "ouvert" || filtre === "signe" ? filtre : undefined}
+      filtreInitial={
+        filtre === "a_envoyer" || filtre === "envoye" || filtre === "ouvert" || filtre === "signe" || filtre === "sans_carte"
+          ? filtre
+          : undefined
+      }
+      cartes={{
+        disponible: cartes.disponible,
+        parInvitation: cartes.parInvitation,
+        /* Toutes les cartes, y compris celles des signataires sur place (rattachées à la signature), pour proposer les exports */
+        nombre: Object.keys(cartes.parInvitation).length + Object.keys(cartes.parSignature).length,
+      }}
+      modeleRappel={manifeste.modele_rappel_carte || MODELE_RAPPEL_CARTE_ORIGINE}
       onglets={onglets}
       contenu={contenu}
     />

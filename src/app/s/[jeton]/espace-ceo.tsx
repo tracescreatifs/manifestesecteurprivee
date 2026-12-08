@@ -36,6 +36,7 @@ import { mentionAutresSignataires, paginerAnnexe, type LigneAnnexeA4 } from "@/l
 import { garderEnAttente, INTERVALLE_RENVOI, lireEnAttente, oublierEnAttente, type EnvoiEnAttente } from "@/lib/signature/attente";
 import { debutParcours } from "@/lib/signature/parcours";
 import { schemaSaisie } from "@/lib/signature/saisie";
+import type { CarteCeo } from "@/lib/carte/serveur";
 import type { DoleancesCeo } from "@/lib/doleances/serveur";
 import type { CommentaireCeo, EspaceCeo } from "@/lib/signature/serveur";
 import { numerosDesPoints } from "@/lib/texte/comparer";
@@ -43,6 +44,7 @@ import { htmlSur, texteBrut } from "@/lib/texte/html";
 
 import { commenter, marquerOuvert, retirerMaSignature, signerManifeste } from "./actions";
 import { BarreReseau, EXPEDITEUR, Feuille, LiensPied } from "./commun";
+import { CarteEngagement } from "./carte-engagement";
 import { CarteDoleances } from "./doleances";
 import { FicheCeo } from "./fiche";
 import { LecteurPdf } from "./lecteur-pdf";
@@ -85,9 +87,11 @@ type Props = {
   rejoindre: { parrain: string | null; codeParrain: string } | null;
   /* Doléances (prompt 09a) : null si ce lien ne permet pas d'en déposer, avant le gel, ou sans la migration 0009 */
   doleances: DoleancesCeo | null;
+  /* Carte d'engagement (prompt 11) : disponible si la migration 0013 est exécutée ; carte null sans signature active */
+  carte?: { disponible: boolean; carte: CarteCeo | null };
 };
 
-export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, rejoindre, doleances }: Props) {
+export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, rejoindre, doleances, carte }: Props) {
   const router = useRouter();
   const version = espace.version;
   /* Nom du document (D135) : jamais écrit en dur, toujours accordé */
@@ -119,6 +123,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
   const [signeeLocale, setSigneeLocale] = useState<Signee | null>(null);
   const [annonce, setAnnonce] = useState<string | null>(null);
   const [fiche, setFiche] = useState(false);
+  const [formulaireCarte, setFormulaireCarte] = useState(false);
   const [confirmation, setConfirmation] = useState<"retirer" | "refaire" | null>(null);
   const [retrait, setRetrait] = useState<{ occupe: boolean; erreur?: string }>({ occupe: false });
   const [attente, setAttente] = useState<EnvoiEnAttente | null>(null);
@@ -516,6 +521,38 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
     bouton.focus({ preventScroll: true });
   };
 
+  /*
+    Carte d'engagement (prompt 11) : celle lue par le serveur ; juste après la signature, avant que la page ne soit relue,
+    une carte vide construite à partir de la signature enregistrée.
+  */
+  const donneesCarte: CarteCeo | null =
+    !jeton || refus
+      ? null
+      : (carte?.carte ??
+        (carte?.disponible && ouvert && signeeLocale
+          ? {
+              etat: "ouvert",
+              entreprise: signeeLocale.signature.entreprise,
+              reference: signeeLocale.signature.reference,
+              representant: `${signeeLocale.signature.prenom} ${signeeLocale.signature.nom}`.trim(),
+              fonction: signeeLocale.signature.fonction,
+              carte: null,
+              enregistreeLe: null,
+            }
+          : null));
+  const carteEngagement =
+    jeton && donneesCarte ? (
+      <CarteEngagement
+        key={donneesCarte.reference}
+        jeton={jeton}
+        donnees={donneesCarte}
+        dateLimite={espace.dateLimite}
+        formulaire={formulaireCarte}
+        onFormulaire={setFormulaireCarte}
+        onAnnonce={setAnnonce}
+      />
+    ) : null;
+
   const carteDoleances =
     jeton && doleances && !refus ? (
       <CarteDoleances
@@ -660,6 +697,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           </div>
         ) : null}
         {carteSignature}
+        {carteEngagement}
         {peutCommenter ? (
           <div className="hidden min-[760px]:grid">
             <Button onClick={() => ouvrirCommentaire(null)}>
@@ -720,6 +758,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           </>
         )}
         {carteSignature}
+        {carteEngagement}
         {listeCommentaires}
         {carteDoleances}
       </>
@@ -936,6 +975,14 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           envoiEnAttente={attente !== null}
           barreReseau={barre}
           onFiche={() => setFiche(true)}
+          onCarte={
+            donneesCarte && donneesCarte.etat === "ouvert"
+              ? () => {
+                  setParcours(false);
+                  setFormulaireCarte(true);
+                }
+              : undefined
+          }
         />
       ) : null}
 

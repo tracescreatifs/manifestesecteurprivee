@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { joursRestants, pourcentage, quandRelatif, signaturesCloses } from "@/lib/admin/calculs";
 import type { TableauDeBord } from "@/lib/admin/tableau-de-bord";
+import type { StatistiquesCartes } from "@/lib/carte/admin";
+import { formaterFcfa, formaterNombre, LIBELLES_COURTS } from "@/lib/carte/modele";
 import { formaterDateLimiteComplete } from "@/lib/ceo/message";
 
 /*
@@ -271,6 +273,71 @@ export function CarteDoleances({ d }: { d: TableauDeBord }) {
           ))}
           {reste ? <li className="text-[13px] text-texte-secondaire">Autres thèmes : {reste}</li> : null}
         </ol>
+      )}
+    </Carte>
+  );
+}
+
+/*
+  Cartes d'engagement (prompt 11) : cartes remplies sur les signataires de l'annexe, engagements les plus cochés,
+  totaux indicatifs déclarés par les entreprises (signataires de l'annexe seulement). null : migration 0013 absente.
+*/
+export function CarteCartesEngagement({ s }: { s: StatistiquesCartes | null }) {
+  const visibles = s ? s.engagements.slice(0, 5) : [];
+  const max = Math.max(1, ...visibles.map((e) => e.nombre));
+  return (
+    <Carte
+      titre="Cartes d'engagement"
+      id="carte-cartes-engagement"
+      entete={
+        s ? (
+          <p className="text-[13px] text-texte-secondaire tabular-nums">
+            {s.remplies} {pluriel(s.remplies, "remplie")} sur {s.signataires} {pluriel(s.signataires, "signataire")}
+          </p>
+        ) : null
+      }
+      pied={s && s.signataires > s.remplies ? <LienCarte href="/admin/ceo?filtre=sans_carte">Voir les signés sans carte</LienCarte> : null}
+    >
+      {!s ? (
+        <p className="text-[14.5px] text-texte-secondaire">Exécutez la migration 0013 pour recevoir les cartes d&apos;engagement.</p>
+      ) : !s.remplies ? (
+        <p className="text-[14.5px] text-texte-secondaire">
+          {s.signataires ? "Aucune carte remplie pour l'instant." : "Les cartes se remplissent après la signature."}
+        </p>
+      ) : (
+        <>
+          <ol className="grid gap-2.5" aria-label="Engagements les plus cochés">
+            {visibles.map((e) => (
+              <li key={e.cle} className="grid gap-1">
+                <span className="flex items-baseline justify-between gap-3 text-[14px]">
+                  <span className="min-w-0">{LIBELLES_COURTS[e.cle]}</span>
+                  <span className="font-medium tabular-nums">{e.nombre}</span>
+                </span>
+                <span aria-hidden="true" className="h-1 overflow-hidden rounded-full" style={{ background: PISTE }}>
+                  <span className="block h-full rounded-full bg-texte-secondaire" style={{ width: `${(e.nombre / max) * 100}%` }} />
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="grid gap-1.5 border-t border-filet pt-3">
+            <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[14px]">
+              <dt className="text-texte-secondaire">Financement</dt>
+              <dd className="text-right font-medium tabular-nums">{formaterFcfa(s.financement)}</dd>
+              <dt className="text-texte-secondaire">RSE</dt>
+              <dd className="text-right font-medium tabular-nums">{formaterFcfa(s.rse)}</dd>
+              <dt className="text-texte-secondaire">Emplois</dt>
+              <dd className="text-right font-medium tabular-nums">
+                {formaterNombre(s.emplois)}
+                {s.emplois ? (
+                  <span className="block text-[12.5px] font-normal text-texte-secondaire">
+                    dont {formaterNombre(s.femmes)} {pluriel(s.femmes, "femme")}, {formaterNombre(s.jeunes)} {pluriel(s.jeunes, "jeune")}
+                  </span>
+                ) : null}
+              </dd>
+            </dl>
+            <p className="text-[12.5px] text-texte-secondaire">Totaux indicatifs, déclarés par les entreprises.</p>
+          </div>
+        </>
       )}
     </Carte>
   );

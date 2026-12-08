@@ -61,6 +61,11 @@ export const LIBELLES_ACTIONS = {
   signataire_sur_place_ajoute: "Signataire sur place ajouté",
   signataire_sur_place_modifie: "Signataire sur place modifié",
   signataire_sur_place_retire: "Signataire sur place retiré",
+  carte_engagement_creee: "Carte d'engagement remplie",
+  carte_engagement_modifiee: "Carte d'engagement modifiée",
+  carte_engagement_saisie: "Carte d'engagement saisie par un admin",
+  cartes_engagement_exportees: "Cartes d'engagement exportées",
+  modele_rappel_carte_modifie: "Message de rappel de la carte d'engagement modifié",
 } as const;
 
 export type ActionJournal = keyof typeof LIBELLES_ACTIONS;

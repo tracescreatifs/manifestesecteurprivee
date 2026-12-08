@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { lireCartes, type CartesAdmin } from "@/lib/carte/admin";
 import { lireMaillons } from "@/lib/ceo/serveur";
 import { lireDocument } from "@/lib/document/serveur";
 import { vuePdf } from "@/lib/pdf/modele";
@@ -16,6 +17,14 @@ export default async function PageDocument() {
   await exigerSessionAdmin();
   const supabase = await creerClientServeur();
   const [donnees, maillons] = await Promise.all([lireDocument(supabase), lireMaillons(supabase)]);
+  /* Cartes d'engagement des signataires sur place (prompt 11) : null sans la migration 0013 */
+  const cartes = donnees?.manifesteId
+    ? await lireCartes(supabase, donnees.manifesteId).catch((): CartesAdmin => ({ disponible: false, parInvitation: {}, parSignature: {} }))
+    : null;
+  const cartesSurPlace =
+    cartes?.disponible
+      ? Object.fromEntries(Object.entries(cartes.parSignature).map(([id, c]) => [id, { carte: c.carte, entreprise: c.entreprise }]))
+      : null;
   /* Mode PDF (prompt 10) : images des pages par des liens signés d'une heure */
   const affichagePdf = donnees?.pdf ? { vue: vuePdf(donnees.pdf), liens: await liensImagesPdf(supabase, donnees.pdf) } : null;
 
@@ -30,7 +39,12 @@ export default async function PageDocument() {
         </p>
       </div>
       {donnees ? (
-        <EspaceDocument donnees={donnees} maillons={maillons.map((m) => m.libelle)} affichagePdf={affichagePdf} />
+        <EspaceDocument
+          donnees={donnees}
+          maillons={maillons.map((m) => m.libelle)}
+          affichagePdf={affichagePdf}
+          cartesSurPlace={cartesSurPlace}
+        />
       ) : (
         <p role="alert" className="text-erreur">
           Le document n&apos;existe pas encore en base : exécutez supabase/seed/0001_referentiels.sql.

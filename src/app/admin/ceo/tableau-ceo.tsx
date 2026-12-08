@@ -26,6 +26,8 @@ import { Modal } from "@/components/ui/modal";
 import { PANNEAU_LISTE, RANGEE } from "@/components/ui/rangee";
 import { Toast, useToast } from "@/components/ui/toast";
 import { estARelancer } from "@/lib/admin/compteurs";
+import type { CarteAdmin } from "@/lib/carte/admin";
+import { adminPeutSaisir, etatCarte } from "@/lib/carte/modele";
 import { formaterDateHeure } from "@/lib/dates";
 import { lienOuvert, lienPersonnel, remplirModele } from "@/lib/ceo/message";
 import { formaterTelephone, normaliserTexte } from "@/lib/ceo/normaliser";
@@ -37,6 +39,7 @@ import { FenetreWhatsApp } from "./fenetre-whatsapp";
 import { FicheCeo } from "./fiche-ceo";
 import { FileRelance } from "./file-relance";
 import { FormulaireCeo } from "./formulaire-ceo";
+import { SaisieCarte, type CibleCarte } from "./saisie-carte";
 import { ImportListe } from "./import-liste";
 import { LienOuvert } from "./lien-ouvert";
 import { ORIGINES_COURTES } from "./statuts";
@@ -57,14 +60,25 @@ type Props = {
   ficheInitiale: string | null;
   /* Signatures dans l'annexe : validées et non retirées (en ligne et sur place) */
   annexe: number;
-  /* Filtre de statut à l'ouverture (?filtre=, depuis « À faire maintenant », R1) */
-  filtreInitial?: StatutEnvoi;
+  /* Filtre de statut à l'ouverture (?filtre=, depuis « À faire maintenant », R1, ou « Signé sans carte », prompt 11) */
+  filtreInitial?: Filtre;
+  /* Cartes d'engagement (prompt 11) par invitation ; disponible faux sans la migration 0013 */
+  cartes: { disponible: boolean; parInvitation: Record<string, CarteAdmin>; nombre: number };
+  /* Modèle du message « Rappeler la carte d'engagement » (Réglages, Messages) */
+  modeleRappel: string;
   /* File « Relancer un par un » ouverte à l'arrivée (?file=relance, depuis le tableau de bord, R2) */
   fileInitiale?: boolean;
   /* Onglets de la rubrique (Liste et suivi, À vérifier, Commentaires), et contenu d'un autre onglet que la liste */
   onglets: ReactNode;
   contenu: ReactNode | null;
 };
+
+export type Filtre = "tous" | StatutEnvoi | "sans_carte";
+
+/* Filtre « Signé sans carte » : signature active, sans carte d'engagement */
+function signeSansCarte(l: LigneCeo, cartes: Record<string, CarteAdmin>): boolean {
+  return l.statut === "signe" && l.signature !== null && !cartes[l.invitationId];
+}
 
 const FILTRES: { cle: "tous" | StatutEnvoi; libelle: string }[] = [
   { cle: "tous", libelle: "Tous" },
@@ -119,15 +133,19 @@ export function TableauCeo({
   fileInitiale = false,
   onglets,
   contenu,
+  cartes,
+  modeleRappel,
 }: Props) {
   const { message: toast, afficher } = useToast();
   const [enCours, demarrer] = useTransition();
-  const [filtre, setFiltre] = useState<"tous" | StatutEnvoi>(filtreInitial ?? "tous");
+  const [filtre, setFiltre] = useState<Filtre>(filtreInitial === "sans_carte" && !cartes.disponible ? "tous" : (filtreInitial ?? "tous"));
   const [maillon, setMaillon] = useState("");
   const [recherche, setRecherche] = useState("");
   /* Fiche ouverte : identifiant de l'invitation (la ligne est relue à chaque mise à jour) */
   const [fiche, setFiche] = useState<string | null>(ficheInitiale);
   const [envoi, setEnvoi] = useState<{ ceo: LigneCeo; relance: boolean } | null>(null);
+  const [rappel, setRappel] = useState<LigneCeo | null>(null);
+  const [saisieCarte, setSaisieCarte] = useState<CibleCarte | null>(null);
   const [fileOuverte, setFileOuverte] = useState(fileInitiale && statutManifeste === "gele" && Boolean(siteUrl));
   const [formulaire, setFormulaire] = useState<{ ceo: LigneCeo | null } | null>(null);
   const [aRetirer, setARetirer] = useState<LigneCeo | null>(null);
@@ -142,18 +160,19 @@ export function TableauCeo({
     return c;
   }, [lignes]);
   const total = lignes.length;
+  const nombreSansCarte = cartes.disponible ? lignes.filter((l) => signeSansCarte(l, cartes.parInvitation)).length : 0;
 
   const visibles = useMemo(() => {
     const q = normaliserTexte(recherche);
     const qTel = recherche.replace(/\D/g, "");
     return lignes.filter((l) => {
-      if (filtre !== "tous" && l.statut !== filtre) return false;
+      if (filtre === "sans_carte" ? !signeSansCarte(l, cartes.parInvitation) : filtre !== "tous" && l.statut !== filtre) return false;
       if (maillon === "__aucun" ? l.maillon !== "" : maillon && l.maillon !== maillon) return false;
       if (!q) return true;
       const texte = normaliserTexte(`${l.prenom} ${l.nom} ${l.entreprise} ${l.fonction}`);
       return texte.includes(q) || (qTel.length >= 3 && l.telephone.replace(/\D/g, "").includes(qTel));
     });
-  }, [lignes, filtre, maillon, recherche]);
+  }, [lignes, filtre, maillon, recherche, cartes.parInvitation]);
 
   const aRelancer = useMemo(
     () => lignes.filter((l) => estARelancer(l.statut, l.telephone)),
@@ -374,6 +393,19 @@ export function TableauCeo({
               {f.libelle} <span className="tabular-nums">{f.cle === "tous" ? total : compte[f.cle]}</span>
             </button>
           ))}
+          {cartes.disponible && statutManifeste !== "redaction" ? (
+            <button
+              type="button"
+              aria-pressed={filtre === "sans_carte"}
+              onClick={() => setFiltre("sans_carte")}
+              className={
+                "min-h-11 rounded-full border px-3 text-[13.5px] font-medium " +
+                (filtre === "sans_carte" ? "border-encre bg-encre text-white" : "border-filet-fort bg-surface text-texte-secondaire")
+              }
+            >
+              Signé sans carte <span className="tabular-nums">{nombreSansCarte}</span>
+            </button>
+          ) : null}
         </div>
         <div className="flex w-full flex-wrap gap-2 min-[820px]:w-auto">
           <select
@@ -460,6 +492,7 @@ export function TableauCeo({
                     ) : l.verification === "rejete" ? (
                       <Chip variante="erreur">{l.decision === "refusee" ? "Refusée" : "Retirée par un admin"}</Chip>
                     ) : null}
+                    {l.signature && cartes.parInvitation[l.invitationId] ? <Chip variante="eau">Carte remplie</Chip> : null}
                     <span className="text-[12.5px] text-texte-secondaire min-[1200px]:hidden">{derniereActivite(l)}</span>
                   </div>
                   <div className="hidden text-[13px] text-texte-secondaire min-[1200px]:block">{derniereActivite(l)}</div>
@@ -491,6 +524,23 @@ export function TableauCeo({
           Exporter les signatures
         </a>
       </div>
+      {cartes.disponible && cartes.nombre > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-[60ch] text-[13px] text-texte-secondaire">
+            Cartes d&apos;engagement : tableau de toutes les cartes (Excel), ou un PDF avec une carte par page, dans l&apos;ordre de l&apos;annexe.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href="/admin/ceo/cartes/csv" download className={classesBouton("secondaire")}>
+              <Download aria-hidden="true" strokeWidth={1.75} />
+              Exporter les cartes (CSV)
+            </a>
+            <a href="/admin/ceo/cartes/pdf" download className={classesBouton("secondaire")}>
+              <Download aria-hidden="true" strokeWidth={1.75} />
+              Toutes les cartes (PDF)
+            </a>
+          </div>
+        </div>
+      ) : null}
         </>
       )}
 
@@ -508,6 +558,20 @@ export function TableauCeo({
           onCopie={(ok) => afficher(ok ? "Message copié" : "Copie impossible ici.", !ok)}
         />
       ) : null}
+
+      {rappel && siteUrl ? (
+        <FenetreWhatsApp
+          ceo={rappel}
+          relance={false}
+          titre={`Rappeler la carte d'engagement à ${`${rappel.prenom} ${rappel.nom}`.trim()}`}
+          messageInitial={remplirModele(modeleRappel, { prenom: rappel.prenom || rappel.nom, lien: lienPersonnel(siteUrl, rappel.jeton), dateLimite })}
+          onFermer={() => setRappel(null)}
+          onOuvert={() => setTimeout(() => setRappel(null), 50)}
+          onCopie={(ok) => afficher(ok ? "Message copié" : "Copie impossible ici.", !ok)}
+        />
+      ) : null}
+
+      <SaisieCarte cible={saisieCarte} onFermer={() => setSaisieCarte(null)} onEnregistre={(m) => afficher(m)} />
 
       {fileOuverte ? (
         <FileRelance
@@ -585,6 +649,34 @@ export function TableauCeo({
         onRetirer={() => ceoFiche && setARetirer(ceoFiche)}
         manifeste={{ statut: statutManifeste, dateLimite: dateLimiteIso }}
         onSignale={afficher}
+        carte={
+          ceoFiche && cartes.disponible && ceoFiche.signature
+            ? {
+                donnee: cartes.parInvitation[ceoFiche.invitationId] ?? null,
+                peutSaisir: adminPeutSaisir(statutManifeste),
+                raisonRappel:
+                  cartes.parInvitation[ceoFiche.invitationId] || etatCarte(statutManifeste, dateLimiteIso, new Date()) !== "ouvert"
+                    ? undefined
+                    : !siteUrl
+                      ? "Adresse du site non configurée (NEXT_PUBLIC_SITE_URL)"
+                      : !ceoFiche.telephone
+                        ? "Ajoutez un numéro WhatsApp"
+                        : null,
+              }
+            : null
+        }
+        onSaisirCarte={() =>
+          ceoFiche &&
+          setSaisieCarte({
+            invitationId: ceoFiche.invitationId,
+            signatureId: null,
+            entreprise: cartes.parInvitation[ceoFiche.invitationId]?.entreprise ?? ceoFiche.entreprise,
+            representant: `${ceoFiche.prenom} ${ceoFiche.nom}`.trim(),
+            fonction: ceoFiche.fonction,
+            carte: cartes.parInvitation[ceoFiche.invitationId]?.carte ?? null,
+          })
+        }
+        onRappelerCarte={() => ceoFiche && setRappel(ceoFiche)}
       />
 
       <Toast message={toast} />

@@ -152,9 +152,18 @@ async function ReglagesMessages() {
     /* Aperçu seulement : l'adresse réelle manque encore (NEXT_PUBLIC_SITE_URL) */
   }
 
+  /* Rappel de la carte d'engagement : colonne ajoutée par la migration 0013, lue à part pour ne rien casser sans elle */
+  const { data: rappel, error: erreurRappel } = await supabase
+    .from("manifestes")
+    .select("modele_rappel_carte")
+    .order("cree_le", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
   return (
     <OngletMessages
       modele={manifeste.modele_message_whatsapp}
+      rappelCarte={erreurRappel || !rappel?.modele_rappel_carte ? null : rappel.modele_rappel_carte}
       dateLimite={formaterDateLimite(manifeste.date_limite)}
       siteUrl={siteUrl}
     />

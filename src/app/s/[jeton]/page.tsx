@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Droplets, Hourglass, Link2Off } from "lucide-react";
 import { headers } from "next/headers";
 
+import { lireCarteEspace } from "@/lib/carte/serveur";
 import { lireDoleancesCeo } from "@/lib/doleances/serveur";
 import { accord, LeNom } from "@/lib/nom-document";
 import { lireNomDocumentPublic } from "@/lib/nom-document-serveur";
@@ -50,8 +51,15 @@ export default async function PageEspaceCeo({
     );
   }
 
-  /* Doléances lues en même temps ; null sans droit de dépôt, avant le gel, ou sans la migration 0009 */
-  const [espace, doleances] = await Promise.all([lireEspace(jeton), lireDoleancesCeo(jeton)]);
+  /*
+    Doléances et carte d'engagement lues en même temps ; null sans droit de dépôt, avant le gel, ou sans la migration
+    (0009 pour les doléances, 0013 pour la carte)
+  */
+  const [espace, doleances, carte] = await Promise.all([
+    lireEspace(jeton),
+    lireDoleancesCeo(jeton),
+    lireCarteEspace(jeton).catch(() => ({ disponible: false, carte: null })),
+  ]);
 
   if (!espace) {
     return (
@@ -83,6 +91,7 @@ export default async function PageEspaceCeo({
       reprendreSignature={etape === "2"}
       rejoindre={null}
       doleances={doleances}
+      carte={carte}
     />
   );
 }

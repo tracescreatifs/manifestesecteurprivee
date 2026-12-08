@@ -1,15 +1,29 @@
 "use client";
 
-import { BellRing, Link2, MessageCircle, Pencil, RotateCcw, ShieldCheck, Trash2, Undo2, UserRound } from "lucide-react";
+import {
+  BellRing,
+  ClipboardCheck,
+  Download,
+  Link2,
+  MessageCircle,
+  Pencil,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  Undo2,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
 
 import { SignatureSvg } from "@/components/document/signature";
 import { BoutonAvecRaison } from "@/components/ui/bouton-raison";
-import { Button } from "@/components/ui/button";
+import { ResumeCarte } from "@/components/carte/resume-carte";
+import { Button, classesBouton } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Modal } from "@/components/ui/modal";
 import { Panneau } from "@/components/ui/panneau";
+import type { CarteAdmin } from "@/lib/carte/admin";
 import { formaterDateHeure } from "@/lib/dates";
 import { formaterTelephone } from "@/lib/ceo/normaliser";
 import type { LigneCeo } from "@/lib/ceo/serveur";
@@ -47,6 +61,13 @@ type Props = {
   /* Pour « Rétablir » : seulement tant que les signatures sont ouvertes */
   manifeste: { statut: StatutManifeste; dateLimite: string };
   onSignale: (message: string) => void;
+  /*
+    Carte d'engagement (prompt 11), seulement pour un CEO qui a signé et quand la migration 0013 est exécutée.
+    raisonRappel : undefined si le rappel ne se propose pas (carte remplie, campagne close), null s'il est possible.
+  */
+  carte: { donnee: CarteAdmin | null; peutSaisir: boolean; raisonRappel: string | null | undefined } | null;
+  onSaisirCarte: () => void;
+  onRappelerCarte: () => void;
 };
 
 function Ligne({ terme, children }: { terme: string; children: ReactNode }) {
@@ -71,6 +92,9 @@ export function FicheCeo({
   onRetirer,
   manifeste,
   onSignale,
+  carte,
+  onSaisirCarte,
+  onRappelerCarte,
 }: Props) {
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState<string>();
@@ -183,6 +207,50 @@ export function FicheCeo({
                   <span className="tabular-nums">{ceo.signature.reference}</span>
                 </Ligne>
               </dl>
+            </section>
+          ) : null}
+
+          {carte ? (
+            <section className="grid gap-2">
+              <h4 className="text-[13px] font-medium text-texte-secondaire">Carte d&apos;engagement</h4>
+              {carte.donnee ? (
+                <>
+                  <p className="text-[13px] text-texte-secondaire">
+                    {carte.donnee.auteur === "admin"
+                      ? `Saisie par ${carte.donnee.saisiePar ?? "un admin"}, le ${formaterDateHeure(carte.donnee.enregistreeLe)}.`
+                      : `Remplie par le CEO, enregistrée le ${formaterDateHeure(carte.donnee.enregistreeLe)}.`}
+                  </p>
+                  <div className="rounded-controle border border-filet p-3">
+                    <ResumeCarte carte={carte.donnee.carte} entreprise={carte.donnee.entreprise} />
+                  </div>
+                </>
+              ) : (
+                <p className="text-[14.5px] text-texte-secondaire">Carte d&apos;engagement non remplie.</p>
+              )}
+              <div className="grid gap-2">
+                {carte.raisonRappel !== undefined ? (
+                  <BoutonAvecRaison raison={carte.raisonRappel} onClick={onRappelerCarte}>
+                    <BellRing aria-hidden="true" strokeWidth={1.75} />
+                    Rappeler la carte d&apos;engagement
+                  </BoutonAvecRaison>
+                ) : null}
+                {carte.peutSaisir ? (
+                  <Button onClick={onSaisirCarte}>
+                    {carte.donnee ? (
+                      <Pencil aria-hidden="true" strokeWidth={1.75} />
+                    ) : (
+                      <ClipboardCheck aria-hidden="true" strokeWidth={1.75} />
+                    )}
+                    {carte.donnee ? "Modifier la carte" : "Saisir la carte"}
+                  </Button>
+                ) : null}
+                {carte.donnee ? (
+                  <a href={`/admin/ceo/cartes/pdf?invitation=${ceo.invitationId}`} className={classesBouton()} download>
+                    <Download aria-hidden="true" strokeWidth={1.75} />
+                    Télécharger la carte (PDF)
+                  </a>
+                ) : null}
+              </div>
             </section>
           ) : null}
 
