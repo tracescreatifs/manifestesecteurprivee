@@ -56,7 +56,7 @@ type Props = {
   /* Date limite brute, pour « Rétablir » dans la fiche (seulement tant que les signatures sont ouvertes) */
   dateLimiteIso: string;
   lienOuvertActif: boolean;
-  /* Fiche ouverte à l'arrivée (?fiche=, depuis la rubrique Doléances) */
+  /* Fiche ouverte à l'arrivée (?fiche=, depuis la rubrique Préoccupations) */
   ficheInitiale: string | null;
   /* Signatures dans l'annexe : validées et non retirées (en ligne et sur place) */
   annexe: number;

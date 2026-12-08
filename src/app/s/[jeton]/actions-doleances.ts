@@ -34,7 +34,7 @@ export async function deposerDoleance(entree: { jeton: string; cle: string; sais
 
   const r = await deposer(creerDepotDoleance(contexte.invitationId), { cle: String(entree.cle ?? ""), saisie: entree.saisie });
   if (!r.ok) {
-    return r.champs ? { ok: false, erreur: "Vérifiez votre doléance.", champs: r.champs } : { ok: false, erreur: MESSAGES_DOLEANCE[r.code] };
+    return r.champs ? { ok: false, erreur: "Vérifiez votre préoccupation.", champs: r.champs } : { ok: false, erreur: MESSAGES_DOLEANCE[r.code] };
   }
   const doleance = await lireDoleanceCeo(contexte.invitationId, r.id);
   return doleance ? { ok: true, doleance } : { ok: false, erreur: MESSAGES_DOLEANCE.echec };
@@ -50,6 +50,6 @@ export async function supprimerMaDoleance(entree: { jeton: string; id: string })
   if (r === "ok") return { ok: true };
   return {
     ok: false,
-    erreur: r === "introuvable" ? "Cette doléance n'existe plus. Rechargez la page." : "La doléance n'a pas pu être supprimée. Réessayez.",
+    erreur: r === "introuvable" ? "Cette préoccupation n'existe plus. Rechargez la page." : "La préoccupation n'a pas pu être supprimée. Réessayez.",
   };
 }

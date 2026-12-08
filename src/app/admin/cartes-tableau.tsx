@@ -247,16 +247,16 @@ export function CarteDoleances({ d }: { d: TableauDeBord }) {
   const reste = themes.slice(6).reduce((n, t) => n + t.nombre, 0);
   return (
     <Carte
-      titre="Doléances par thème"
+      titre="Préoccupations par thème"
       id="carte-doleances"
       entete={total ? <p className="text-[13px] text-texte-secondaire tabular-nums">{total} au total</p> : null}
-      pied={<LienCarte href="/admin/doleances">Ouvrir les doléances</LienCarte>}
+      pied={<LienCarte href="/admin/doleances">Ouvrir les préoccupations</LienCarte>}
     >
       {!disponible ? (
-        <p className="text-[14.5px] text-texte-secondaire">Exécutez la migration 0009 pour recevoir les doléances.</p>
+        <p className="text-[14.5px] text-texte-secondaire">Exécutez la migration 0009 pour recevoir les préoccupations.</p>
       ) : !total ? (
         <p className="text-[14.5px] text-texte-secondaire">
-          {d.statut === "redaction" ? "Le dépôt des doléances s'ouvre au gel du texte." : "Aucune doléance pour l'instant."}
+          {d.statut === "redaction" ? "Le dépôt des préoccupations s'ouvre au gel du texte." : "Aucune préoccupation pour l'instant."}
         </p>
       ) : (
         <ol className="grid gap-2.5">

@@ -149,7 +149,7 @@ export function TexteConfidentialite() {
     <>
       <p>
         <strong>Ce que nous recueillons.</strong> Votre nom, votre fonction, votre entreprise, son maillon, votre numéro
-        WhatsApp et votre signature. Si vous le choisissez : votre photo, vos commentaires et vos doléances (thème, texte et
+        WhatsApp et votre signature. Si vous le choisissez : votre photo, vos commentaires et vos préoccupations (thème, texte et
         proposition de solution).
       </p>
       <p>
@@ -162,9 +162,9 @@ export function TexteConfidentialite() {
         visible que selon les choix de votre fiche.
       </p>
       <p>
-        <strong>Vos doléances.</strong> Elles sont lues uniquement par {EXPEDITEUR}. Elles ne sont jamais publiées avec votre
-        nom ni celui de votre entreprise. Une doléance pour laquelle vous avez coché « Ne jamais la publier, même sans nom »
-        n&apos;est jamais publiée du tout. Vous pouvez supprimer vos doléances depuis ce lien.
+        <strong>Vos préoccupations.</strong> Elles sont lues uniquement par {EXPEDITEUR}. Elles ne sont jamais publiées avec votre
+        nom ni celui de votre entreprise. Une préoccupation pour laquelle vous avez coché « Ne jamais la publier, même sans nom »
+        n&apos;est jamais publiée du tout. Vous pouvez supprimer vos préoccupations depuis ce lien.
       </p>
       <p>
         <strong>Vos droits.</strong> Vous pouvez retirer votre signature jusqu&apos;à la clôture, modifier vos choix à tout

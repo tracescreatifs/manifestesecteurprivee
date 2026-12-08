@@ -50,8 +50,8 @@ export function ThemesDoleances({ themes }: { themes: ThemeAdmin[] }) {
       <section className="grid gap-3 rounded-carte bg-surface shadow-douce p-5 min-[820px]:p-6">
         <h3 className="font-titre text-xl font-normal">Thèmes proposés aux CEO</h3>
         <p className="text-[13.5px] text-texte-secondaire">
-          Dans cet ordre, puis « Autre ». Un thème désactivé n&apos;est plus proposé, mais reste sur les doléances déjà
-          déposées. Les doléances « Autre » se rattachent à un thème depuis leur fiche.
+          Dans cet ordre, puis « Autre ». Un thème désactivé n&apos;est plus proposé, mais reste sur les préoccupations déjà
+          déposées. Les préoccupations « Autre » se rattachent à un thème depuis leur fiche.
         </p>
         <ol className="grid">
           {themes.map((t, i) => (
@@ -88,7 +88,7 @@ export function ThemesDoleances({ themes }: { themes: ThemeAdmin[] }) {
                   <span className="min-w-0 flex-1 basis-48">
                     <span className={"font-medium " + (t.actif ? "" : "text-texte-secondaire")}>{t.libelle}</span>
                     <span className="block text-[13px] text-texte-secondaire tabular-nums">
-                      {t.nombre} doléance{t.nombre > 1 ? "s" : ""}
+                      {t.nombre} préoccupation{t.nombre > 1 ? "s" : ""}
                     </span>
                   </span>
                   {!t.actif ? <Chip>Désactivé</Chip> : null}

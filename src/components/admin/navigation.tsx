@@ -29,7 +29,7 @@ type Rubrique = { href: string; libelle: string; court: string; icone: LucideIco
 const TABLEAU: Rubrique = { href: "/admin", libelle: "Tableau de bord", court: "Accueil", icone: LayoutDashboard };
 const TEXTE: Rubrique = { href: "/admin/texte", libelle: "Texte", court: "Texte", icone: FileText };
 const CEO: Rubrique = { href: "/admin/ceo", libelle: "CEO", court: "CEO", icone: Users };
-const DOLEANCES: Rubrique = { href: "/admin/doleances", libelle: "Doléances", court: "Doléances", icone: ListTodo };
+const DOLEANCES: Rubrique = { href: "/admin/doleances", libelle: "Préoccupations", court: "Préoccupations", icone: ListTodo };
 const DOCUMENT: Rubrique = { href: "/admin/document", libelle: "Document A4", court: "Document A4", icone: FileDown };
 const REGLAGES: Rubrique = { href: "/admin/reglages", libelle: "Réglages", court: "Réglages", icone: Settings };
 const JOURNAL: Rubrique = { href: "/admin/reglages?onglet=journal", libelle: "Journal", court: "Journal", icone: History };
@@ -60,7 +60,7 @@ function nombrePour(href: string, c: Compteurs): number {
 
 /*
   Pastille à côté d'une rubrique : signatures à vérifier à côté de « CEO » (argile : réservée à « à vérifier »),
-  doléances non lues à côté de « Doléances » (neutre, D92).
+  doléances non lues à côté de « Préoccupations » (neutre, D92).
   forme « ligne » : à droite du libellé (menu déployé, disparaît en fondu quand le menu est réduit) ;
   « icone » : petite, sur l'icône (menu réduit seulement, et barre basse du téléphone).
 */

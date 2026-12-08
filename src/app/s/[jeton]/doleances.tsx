@@ -24,7 +24,7 @@ import { deposerDoleance, supprimerMaDoleance } from "./actions-doleances";
 import { EXPEDITEUR, Feuille } from "./commun";
 
 /*
-  Carte « Vos doléances » (prompt 09a) : facultative, après la signature et les commentaires.
+  Carte « Vos préoccupations » (prompt 09a) : facultative, après la signature et les commentaires.
   Une doléance porte sur une difficulté de l'entreprise ou du secteur ; un commentaire porte sur le texte.
   Lue par la Task Force seule ; jamais une donnée d'un autre CEO dans cette carte.
 */
@@ -86,7 +86,7 @@ export function CarteDoleances({
     const locales = erreursDoleance(saisie);
     if (locales) {
       setErreurs(locales);
-      return setErreur("Vérifiez votre doléance.");
+      return setErreur("Vérifiez votre préoccupation.");
     }
     if (!cle.current) cle.current = nouvelleCle();
     setEnvoi(true);
@@ -101,7 +101,7 @@ export function CarteDoleances({
       setSaisie(VIDE);
       setFormulaire(false);
       setEnvoyee(true);
-      onAnnonce("Doléance envoyée à la Task Force");
+      onAnnonce("Préoccupation envoyée à la Task Force");
     } catch {
       setErreur(CONNEXION);
     } finally {
@@ -118,7 +118,7 @@ export function CarteDoleances({
       setDoleances((d) => d.filter((x) => x.id !== aSupprimer.id));
       setASupprimer(null);
       setSuppression({ occupe: false });
-      onAnnonce("Doléance supprimée");
+      onAnnonce("Préoccupation supprimée");
     } catch {
       setSuppression({ occupe: false, erreur: CONNEXION });
     }
@@ -140,10 +140,10 @@ export function CarteDoleances({
         className="flex items-center gap-2 font-titre text-[19px] font-normal [&_svg]:size-[18px] [&_svg]:text-texte-secondaire"
       >
         <ListTodo aria-hidden="true" strokeWidth={1.75} />
-        Vos doléances
+        Vos préoccupations
       </h2>
       <p className="text-[14.5px] text-texte-secondaire">
-        Une doléance porte sur une difficulté que rencontre votre entreprise ou le secteur, et sur ce qui aiderait. Les
+        Une préoccupation porte sur une difficulté que rencontre votre entreprise ou le secteur, et sur ce qui aiderait. Les
         commentaires, eux, portent sur le texte {duNom(nom)}.
       </p>
       <p className="text-[14.5px] text-texte-secondaire">
@@ -155,20 +155,20 @@ export function CarteDoleances({
         <>
           <Button onClick={ouvrir}>
             <Plus aria-hidden="true" strokeWidth={1.75} />
-            Déposer une doléance
+            Déposer une préoccupation
           </Button>
           <p className="text-[13px] text-texte-secondaire">Dépôt possible jusqu&apos;au {formaterDateLimite(donnees.cloture)}.</p>
         </>
       ) : (
         <p className="rounded-controle bg-sureleve px-3 py-2.5 text-[14px]">
-          Le dépôt des doléances est clos depuis le {formaterDateLimite(donnees.cloture)}.
+          Le dépôt des préoccupations est clos depuis le {formaterDateLimite(donnees.cloture)}.
         </p>
       )}
 
       <div role="status" aria-live="polite">
         {envoyee ? (
           <div className="grid gap-2 rounded-controle bg-succes-doux px-4 py-3 text-[14px] text-[#214d39]">
-            <p>Votre doléance est envoyée. Elle est lue par la Task Force seulement.</p>
+            <p>Votre préoccupation est envoyée. Elle est lue par la Task Force seulement.</p>
             {!signe ? (
               <button
                 type="button"
@@ -185,7 +185,7 @@ export function CarteDoleances({
 
       {doleances.length ? (
         <div className="grid gap-3 border-t border-filet pt-3">
-          <h3 className="text-[15px] font-semibold">Vos doléances déposées</h3>
+          <h3 className="text-[15px] font-semibold">Vos préoccupations déposées</h3>
           <ul className="grid gap-3">
             {doleances.map((d) => (
               <li key={d.id} className="grid gap-1.5 border-t border-filet pt-3 first:border-t-0 first:pt-0">
@@ -206,7 +206,7 @@ export function CarteDoleances({
                     setSuppression({ occupe: false });
                     setASupprimer(d);
                   }}
-                  aria-label={`Supprimer la doléance du ${formaterDateHeure(d.deposeLe)}`}
+                  aria-label={`Supprimer la préoccupation du ${formaterDateHeure(d.deposeLe)}`}
                 >
                   <Trash2 aria-hidden="true" strokeWidth={1.75} />
                   Supprimer
@@ -219,7 +219,7 @@ export function CarteDoleances({
 
       <Feuille
         ouverte={formulaire}
-        titre="Nouvelle doléance"
+        titre="Nouvelle préoccupation"
         onFermer={() => setFormulaire(false)}
         pied={
           <div className="grid grid-cols-2 gap-2">
@@ -279,7 +279,7 @@ export function CarteDoleances({
         ) : null}
         <div className="grid gap-2">
           <label htmlFor="doleance-texte" className="text-[13.5px] font-medium text-texte-secondaire">
-            Votre doléance
+            Votre préoccupation
           </label>
           <textarea
             id="doleance-texte"
@@ -342,7 +342,7 @@ export function CarteDoleances({
 
       <Feuille
         ouverte={aSupprimer !== null}
-        titre="Supprimer cette doléance ?"
+        titre="Supprimer cette préoccupation ?"
         onFermer={() => setASupprimer(null)}
         pied={
           <div className="grid grid-cols-2 gap-2">
