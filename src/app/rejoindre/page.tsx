@@ -92,6 +92,7 @@ export default async function PageRejoindre({ searchParams }: { searchParams: Pr
         phraseSignatures: page.phraseSignatures,
       }}
       doleances={null}
+      serveur={new Date().toISOString()}
     />
   );
 }

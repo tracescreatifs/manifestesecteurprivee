@@ -3,7 +3,6 @@
 import {
   BadgeCheck,
   BookOpen,
-  Calendar,
   CalendarClock,
   CheckCircle2,
   CircleSlash,
@@ -25,6 +24,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { DocumentA4 } from "@/components/document/document-a4";
+import { ChronoSignatures } from "@/components/chrono-signatures";
 import { DrapeauOndulant } from "@/components/drapeau";
 import { Marque } from "@/components/marque";
 import { Button, classesBouton } from "@/components/ui/button";
@@ -89,9 +89,11 @@ type Props = {
   doleances: DoleancesCeo | null;
   /* Carte d'engagement (prompt 11) : disponible si la migration 0013 est exécutée ; carte null sans signature active */
   carte?: { disponible: boolean; carte: CarteCeo | null };
+  /* Heure du serveur au rendu de la page (ISO) : corrige l'horloge du téléphone pour le chrono de clôture (D152) */
+  serveur: string;
 };
 
-export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, rejoindre, doleances, carte }: Props) {
+export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, rejoindre, doleances, carte, serveur }: Props) {
   const router = useRouter();
   const version = espace.version;
   /* Nom du document (D135) : jamais écrit en dur, toujours accordé */
@@ -547,6 +549,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
         jeton={jeton}
         donnees={donneesCarte}
         dateLimite={espace.dateLimite}
+        serveur={ouvert ? serveur : undefined}
         formulaire={formulaireCarte}
         onFormulaire={setFormulaireCarte}
         onAnnonce={setAnnonce}
@@ -593,6 +596,9 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
     </>
   );
 
+  /* Barre du bas du téléphone avec le rappel du chrono (avant la signature) : plus haute, le contenu et les annonces remontent */
+  const barreAvecChrono = ouvert && !refus && !signature;
+
   /* ----- Écran principal ----- */
   let colonne;
   if (refus && jeton) {
@@ -631,6 +637,8 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
   } else if (ouvert) {
     colonne = (
       <>
+        {/* Chrono de clôture (D152) : en haut de l'écran d'accueil, avant la signature ; à zéro, la page est relue (état clos) */}
+        {!signature ? <ChronoSignatures limite={espace.dateLimite} serveur={serveur} variante="principale" recharger annoncer /> : null}
         {signature ? (
           <div className="flex items-start gap-2.5 rounded-controle bg-succes-doux px-4 py-3 text-[14px] text-[#214d39] [&_svg]:mt-0.5 [&_svg]:size-[18px] [&_svg]:shrink-0">
             <CheckCircle2 aria-hidden="true" strokeWidth={1.75} />
@@ -672,16 +680,6 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
             <span className="inline-flex items-center gap-1.5">
               <FileCheck aria-hidden="true" strokeWidth={1.75} />
               Version {version.numero}
-            </span>
-          ) : null}
-          {!signature ? (
-            <span className="inline-flex items-start gap-1.5 min-[760px]:hidden [&_svg]:mt-0.5 [&_svg]:shrink-0">
-              <Calendar aria-hidden="true" strokeWidth={1.75} />
-              <span>
-                {/* Coupure équilibrée : jamais « Dakar » seul sur sa ligne à 360 px */}
-                <span className="block [text-wrap:balance]">Signature avant le {dateLimite.dakar}</span>
-                <span className="block">({dateLimite.abuDhabi})</span>
-              </span>
             </span>
           ) : null}
         </div>
@@ -774,7 +772,7 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
           <BarreReseau etat={barre} />
         </div>
       ) : null}
-      <main className="mx-auto grid w-full max-w-[1160px] content-start gap-4 px-5 pt-6 pb-[104px] min-[760px]:grid-cols-[minmax(0,1fr)_340px] min-[760px]:items-start min-[760px]:gap-12 min-[760px]:px-10 min-[760px]:pt-24 min-[760px]:pb-16">
+      <main className={`mx-auto grid w-full max-w-[1160px] content-start gap-4 px-5 pt-6 ${barreAvecChrono ? "pb-[136px]" : "pb-[104px]"} min-[760px]:grid-cols-[minmax(0,1fr)_340px] min-[760px]:items-start min-[760px]:gap-12 min-[760px]:px-10 min-[760px]:pt-24 min-[760px]:pb-16`}>
         <aside className="grid min-w-0 content-start gap-4 min-[760px]:sticky min-[760px]:top-24 min-[760px]:order-2">
           {colonne}
         </aside>
@@ -822,6 +820,9 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
             (signature || !peutCommenter ? "grid-cols-1" : "grid-cols-[auto_1fr]")
           }
         >
+          {!signature ? (
+            <ChronoSignatures limite={espace.dateLimite} serveur={serveur} variante="barre" className="col-span-full" />
+          ) : null}
           {signature ? (
             peutCommenter ? (
               <Button onClick={() => ouvrirCommentaire(null)}>
@@ -990,7 +991,9 @@ export function EspaceCeoClient({ jeton, espace, siteUrl, reprendreSignature, re
         role="status"
         aria-live="polite"
         className={
-          "pointer-events-none fixed inset-x-3.5 bottom-[84px] z-30 mx-auto w-auto max-w-[460px] min-[760px]:top-[84px] min-[760px]:bottom-auto " +
+          "pointer-events-none fixed inset-x-3.5 z-30 mx-auto " +
+          (barreAvecChrono ? "bottom-[116px] " : "bottom-[84px] ") +
+          "w-auto max-w-[460px] min-[760px]:top-[84px] min-[760px]:bottom-auto " +
           (annonce ? "" : "sr-only")
         }
       >

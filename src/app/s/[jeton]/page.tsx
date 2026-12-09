@@ -92,6 +92,7 @@ export default async function PageEspaceCeo({
       rejoindre={null}
       doleances={doleances}
       carte={carte}
+      serveur={new Date().toISOString()}
     />
   );
 }

@@ -4,6 +4,7 @@ import { ClipboardCheck, FileDown, Pencil, Save } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { FormulaireCarte } from "@/components/carte/formulaire-carte";
+import { ChronoSignatures } from "@/components/chrono-signatures";
 import { ResumeCarte } from "@/components/carte/resume-carte";
 import { Button, classesBouton } from "@/components/ui/button";
 import { formaterDateLimite } from "@/lib/ceo/message";
@@ -33,6 +34,7 @@ export function CarteEngagement({
   jeton,
   donnees,
   dateLimite,
+  serveur,
   formulaire,
   onFormulaire,
   onAnnonce,
@@ -40,6 +42,8 @@ export function CarteEngagement({
   jeton: string;
   donnees: CarteCeo;
   dateLimite: string;
+  /* Heure du serveur au rendu (chrono de clôture, D152) */
+  serveur?: string;
   /* Fenêtre du formulaire, ouverte aussi depuis l'écran de remerciement de la signature */
   formulaire: boolean;
   onFormulaire: (ouvert: boolean) => void;
@@ -130,6 +134,8 @@ export function CarteEngagement({
         <ClipboardCheck aria-hidden="true" strokeWidth={1.75} />
         Votre carte d&apos;engagement
       </h2>
+      {/* Chrono discret tant que la carte est modifiable (D152) ; à zéro, la page est relue (état clos) */}
+      {ouvert && serveur ? <ChronoSignatures limite={dateLimite} serveur={serveur} variante="carte" recharger annoncer /> : null}
 
       {carte ? (
         <>

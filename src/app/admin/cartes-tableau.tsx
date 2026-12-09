@@ -2,11 +2,14 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ChronoSignatures } from "@/components/chrono-signatures";
+
 import { joursRestants, pourcentage, quandRelatif, signaturesCloses } from "@/lib/admin/calculs";
 import type { TableauDeBord } from "@/lib/admin/tableau-de-bord";
 import type { StatistiquesCartes } from "@/lib/carte/admin";
 import { formaterFcfa, formaterNombre, LIBELLES_COURTS } from "@/lib/carte/modele";
 import { formaterDateLimiteComplete } from "@/lib/ceo/message";
+import { chronoVisibleAdmin } from "@/lib/chrono";
 
 /*
   Cartes du tableau de bord (R1). Valeurs réelles seulement ; calculs définis dans decisions.md (D120).
@@ -192,7 +195,10 @@ export function CarteCloture({ d, maintenant }: { d: TableauDeBord; maintenant: 
         </div>
       ) : (
         <div className="grid gap-3">
-          {jours === 0 ? (
+          {/* Sous 48 heures, le chrono remplace « N jours restants » (D152) ; à zéro, le tableau de bord est relu */}
+          {chronoVisibleAdmin(d.statut, d.dateLimite, maintenant) ? (
+            <ChronoSignatures limite={d.dateLimite} serveur={maintenant.toISOString()} variante="admin" recharger annoncer />
+          ) : jours === 0 ? (
             <p className="font-titre text-[40px] leading-none font-light">Dernier jour</p>
           ) : (
             <p className="flex items-baseline gap-2.5">
