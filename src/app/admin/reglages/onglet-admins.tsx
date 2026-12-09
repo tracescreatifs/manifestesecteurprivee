@@ -115,7 +115,7 @@ export function OngletAdmins({ admins, moi }: { admins: LigneAdmin[]; moi: strin
       </div>
       <p className="text-[13px] text-texte-secondaire">
         Les admins se connectent avec leur email et leur mot de passe. Tous ont les mêmes droits : importer, geler,
-        clore, publier, gérer les CEO et les doléances. Il reste toujours au moins un admin actif. Les rédacteurs,
+        clore, publier, gérer les CEO et les préoccupations. Il reste toujours au moins un admin actif. Les rédacteurs,
         eux, travaillent dans le Google Doc et n&apos;ont pas d&apos;accès ici.
       </p>
 

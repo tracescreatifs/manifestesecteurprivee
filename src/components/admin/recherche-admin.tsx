@@ -160,13 +160,13 @@ export function RechercheAdmin() {
 
   const etat =
     q.length < RECHERCHE_MIN
-      ? "Saisissez au moins deux caractères : nom, entreprise, téléphone, thème ou texte d'une doléance."
+      ? "Saisissez au moins deux caractères : nom, entreprise, téléphone, thème ou texte d'une préoccupation."
       : erreur
         ? erreur
         : resultat?.q !== q
           ? "Recherche en cours"
           : options.length
-            ? `${courant.totalCeo} CEO, ${courant.totalDoleances} doléance${courant.totalDoleances > 1 ? "s" : ""}`
+            ? `${courant.totalCeo} CEO, ${courant.totalDoleances} préoccupation${courant.totalDoleances > 1 ? "s" : ""}`
             : `Aucun résultat pour « ${q} »`;
 
   const groupe = (cle: "ceo" | "doleances", titre: string, total: number) => {
@@ -223,7 +223,7 @@ export function RechercheAdmin() {
             inputMode="search"
             enterKeyHint="search"
             role="combobox"
-            aria-label="Rechercher un CEO ou une doléance"
+            aria-label="Rechercher un CEO ou une préoccupation"
             aria-expanded={options.length > 0}
             aria-controls={`${id}-liste`}
             aria-activedescendant={options[actif] ? `${id}-${actif}` : undefined}
@@ -249,7 +249,7 @@ export function RechercheAdmin() {
         </div>
         <div id={`${id}-liste`} role="listbox" aria-label="Résultats" className="grid min-h-0 content-start gap-2 overflow-y-auto overscroll-contain p-2">
           {groupe("ceo", "CEO", courant.totalCeo)}
-          {groupe("doleances", "Doléances", courant.totalDoleances)}
+          {groupe("doleances", "Préoccupations", courant.totalDoleances)}
         </div>
         <p id={`${id}-etat`} aria-live="polite" className="border-t border-filet px-4 py-2.5 text-[13px] text-texte-secondaire">
           {etat}

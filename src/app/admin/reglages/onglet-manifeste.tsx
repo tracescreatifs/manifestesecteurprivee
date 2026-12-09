@@ -99,7 +99,7 @@ export function OngletManifeste(props: Props) {
       const r = await enregistrerClotureDoleances({ cloture: saisieCloture });
       if (!r.ok) return setErreurs((x) => ({ ...x, doleances: r.erreur }));
       setErreurs((x) => ({ ...x, doleances: undefined }));
-      afficher("Clôture des doléances enregistrée");
+      afficher("Clôture des préoccupations enregistrée");
     });
   };
 
@@ -301,7 +301,7 @@ export function OngletManifeste(props: Props) {
       </section>
 
       <section className={PANNEAU}>
-        <h3 className="font-titre text-xl font-normal">Doléances</h3>
+        <h3 className="font-titre text-xl font-normal">Préoccupations</h3>
         {props.clotureDoleances === null ? (
           <p className="text-[14px] text-texte-secondaire">
             Ce réglage apparaît après l&apos;exécution de supabase/migrations/0009_doleances.sql.
@@ -310,8 +310,8 @@ export function OngletManifeste(props: Props) {
           <form onSubmit={enregistrerCloture} className="grid gap-4" noValidate>
             <Field
               id="cloture-doleances"
-              libelle="Clôture des doléances"
-              aide="Heure de Dakar. Indépendante de la clôture des signatures : après cette date, le serveur refuse toute nouvelle doléance. Pour le 8 janvier à minuit, saisissez le 9 janvier à 00:00."
+              libelle="Clôture des préoccupations"
+              aide="Heure de Dakar. Indépendante de la clôture des signatures : après cette date, le serveur refuse toute nouvelle préoccupation. Pour le 8 janvier à minuit, saisissez le 9 janvier à 00:00."
               erreur={erreurs.doleances}
               className="max-w-[560px]"
             >

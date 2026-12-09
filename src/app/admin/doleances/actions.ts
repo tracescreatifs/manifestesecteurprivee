@@ -54,7 +54,7 @@ async function appeler<N extends NomFonction>(nom: N, args: Fonctions[N]["Args"]
 export async function marquerDoleance(entree: { id: string; lue: boolean }): Promise<ResultatAction> {
   const d = z.object({ id, lue: z.boolean() }).safeParse(entree);
   if (!d.success) return { ok: false, erreur: MESSAGES.introuvable };
-  return appeler("marquer_doleance_lue", { p_doleance_id: d.data.id, p_lue: d.data.lue }, "La doléance n'a pas pu être mise à jour. Réessayez.");
+  return appeler("marquer_doleance_lue", { p_doleance_id: d.data.id, p_lue: d.data.lue }, "La préoccupation n'a pas pu être mise à jour. Réessayez.");
 }
 
 export async function rattacherDoleance(entree: { id: string; themeId: string }): Promise<ResultatAction> {

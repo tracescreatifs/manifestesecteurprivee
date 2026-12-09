@@ -32,7 +32,7 @@ export function AFaireMaintenant({ donnees, relanceOuverte }: { donnees: AFaire;
     donnees.nonLues > 0 && {
       cle: "doleances",
       href: "/admin/doleances?lecture=non_lues",
-      texte: `${donnees.nonLues} doléance${s(donnees.nonLues)} non lue${s(donnees.nonLues)}`,
+      texte: `${donnees.nonLues} préoccupation${s(donnees.nonLues)} non lue${s(donnees.nonLues)}`,
       classe: "bg-surface text-encre",
     },
   ].filter((p): p is { cle: string; href: string; texte: string; classe: string } => Boolean(p));

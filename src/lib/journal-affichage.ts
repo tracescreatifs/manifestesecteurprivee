@@ -34,7 +34,7 @@ export function cibleJournal(type: string | null, id: string | null, details: un
   if (type === "manifeste") {
     const d = details as { nombre?: number; objet?: string; date_limite?: string } | null;
     if (typeof d?.nombre === "number") {
-      const mot = d.objet === "doleances" ? "doléance" : "signature";
+      const mot = d.objet === "doleances" ? "préoccupation" : "signature";
       return `${d.nombre} ${mot}${d.nombre > 1 ? "s" : ""}`;
     }
     if (d?.date_limite) return `jusqu'au ${formaterDateLimite(d.date_limite)}`;

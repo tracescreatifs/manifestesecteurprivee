@@ -99,7 +99,7 @@ export function ListeDoleances({
     d &&
     demarrer(async () => {
       const r = await marquerDoleance({ id: d.id, lue });
-      afficher(r.ok ? (lue ? "Doléance marquée comme lue" : "Doléance marquée comme non lue") : r.erreur, !r.ok);
+      afficher(r.ok ? (lue ? "Préoccupation marquée comme lue" : "Préoccupation marquée comme non lue") : r.erreur, !r.ok);
     });
 
   const rattacher = () =>
@@ -108,7 +108,7 @@ export function ListeDoleances({
     demarrer(async () => {
       const r = await rattacherDoleance({ id: d.id, themeId: cible });
       if (r.ok) setCible("");
-      afficher(r.ok ? "Doléance rattachée au thème" : r.erreur, !r.ok);
+      afficher(r.ok ? "Préoccupation rattachée au thème" : r.erreur, !r.ok);
     });
 
   return (
@@ -159,7 +159,7 @@ export function ListeDoleances({
       </div>
 
       <p className="text-[13.5px] text-texte-secondaire" aria-live="polite">
-        {visibles.length} doléance{visibles.length > 1 ? "s" : ""}
+        {visibles.length} préoccupation{visibles.length > 1 ? "s" : ""}
         {visibles.length !== doleances.length ? ` sur ${doleances.length}` : ""}
       </p>
 
@@ -174,7 +174,7 @@ export function ListeDoleances({
                   setOuverte(x.id);
                 }}
                 className={`${RANGEE} grid w-full gap-2 p-4 text-left`}
-                aria-label={`${x.lueLe ? "" : "Non lue. "}${libelleTheme(x.theme, x.themePropose)}, par ${x.auteur.nom}, ${x.auteur.entreprise}. Ouvrir la doléance`}
+                aria-label={`${x.lueLe ? "" : "Non lue. "}${libelleTheme(x.theme, x.themePropose)}, par ${x.auteur.nom}, ${x.auteur.entreprise}. Ouvrir la préoccupation`}
               >
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Chip variante={x.lueLe ? "neutre" : "eau"}>{x.lueLe ? "Lue" : "Non lue"}</Chip>
@@ -200,13 +200,13 @@ export function ListeDoleances({
         </ul>
       ) : (
         <p className="rounded-carte bg-surface px-4 py-7 text-center text-texte-secondaire shadow-douce">
-          {doleances.length ? "Aucune doléance avec ces filtres." : "Aucune doléance pour l'instant. Elles arriveront après l'envoi des liens."}
+          {doleances.length ? "Aucune préoccupation avec ces filtres." : "Aucune préoccupation pour l'instant. Elles arriveront après l'envoi des liens."}
         </p>
       )}
 
       <Panneau
         ouvert={d !== null}
-        titre="Doléance"
+        titre="Préoccupation"
         onFermer={() => setOuverte(null)}
         pied={
           d ? (
@@ -251,7 +251,7 @@ export function ListeDoleances({
               ) : null}
             </dl>
             <div className="grid gap-1.5">
-              <h4 className="text-[13px] font-medium text-texte-secondaire">Doléance</h4>
+              <h4 className="text-[13px] font-medium text-texte-secondaire">Préoccupation</h4>
               <p className="text-[15.5px] whitespace-pre-line [overflow-wrap:anywhere]">{d.texte}</p>
             </div>
             <div className="grid gap-1.5">

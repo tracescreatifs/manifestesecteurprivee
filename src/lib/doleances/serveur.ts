@@ -85,7 +85,7 @@ function versDoleance(l: LigneDoleance): DoleanceCeo {
   };
 }
 
-/* Carte « Vos doléances » : null si le lien ne permet pas de déposer, avant le gel, ou si la migration manque */
+/* Carte « Vos préoccupations » : null si le lien ne permet pas de déposer, avant le gel, ou si la migration manque */
 export async function lireDoleancesCeo(jeton: string): Promise<DoleancesCeo | null> {
   try {
     const contexte = await contexteDoleances(jeton);

@@ -22,7 +22,7 @@ export async function GET() {
   if (!manifeste) return NextResponse.json({ ok: false, erreur: "Le document n'existe pas encore en base." }, { status: 409 });
   const donnees = await lireDoleancesAdmin(supabase, manifeste.id);
   if (!donnees.disponible) {
-    return NextResponse.json({ ok: false, erreur: "La migration 0009 des doléances n'est pas encore exécutée." }, { status: 409 });
+    return NextResponse.json({ ok: false, erreur: "La migration 0009 des préoccupations n'est pas encore exécutée." }, { status: 409 });
   }
 
   /* De la plus ancienne à la plus récente */
@@ -31,7 +31,7 @@ export async function GET() {
     [
       "Thème",
       "Thème proposé",
-      "Doléance",
+      "Préoccupation",
       "Proposition de solution",
       "Déposée le (heure de Dakar)",
       "Auteur",
@@ -68,7 +68,7 @@ export async function GET() {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="doleances-${horodatage}.csv"`,
+      "Content-Disposition": `attachment; filename="preoccupations-${horodatage}.csv"`,
       "Cache-Control": "no-store",
     },
   });

@@ -53,7 +53,7 @@ export const schemaDoleance = z
       TEXTE_MIN,
       TEXTE_MAX,
       `Décrivez la difficulté en ${TEXTE_MIN} caractères au moins.`,
-      `Votre doléance : ${TEXTE_MAX} caractères au plus.`,
+      `Votre préoccupation : ${TEXTE_MAX} caractères au plus.`,
     ),
     solution: z.string().check(z.trim(), z.maxLength(SOLUTION_MAX, `Proposition de solution : ${SOLUTION_MAX} caractères au plus.`)),
     neJamaisPublier: z.boolean(),
@@ -87,14 +87,14 @@ export type CodeDoleance =
 
 export const MESSAGES_DOLEANCE: Record<CodeDoleance, string> = {
   lien_invalide: "Ce lien n'est pas valide.",
-  non_autorise: "Ce lien ne permet pas de déposer une doléance.",
-  pas_ouvert: "Le dépôt des doléances n'est pas encore ouvert.",
-  doleances_closes: "Le dépôt des doléances est clos.",
+  non_autorise: "Ce lien ne permet pas de déposer une préoccupation.",
+  pas_ouvert: "Le dépôt des préoccupations n'est pas encore ouvert.",
+  doleances_closes: "Le dépôt des préoccupations est clos.",
   theme_invalide: "Ce thème n'est plus proposé. Choisissez-en un autre.",
-  texte_invalide: "Vérifiez la longueur de votre doléance et de la proposition de solution.",
-  cle_invalide: "La doléance n'a pas pu être enregistrée. Rechargez la page, puis réessayez.",
-  limite_atteinte: `Vous avez déposé ${LIMITE_PAR_JOUR} doléances en 24 heures. Réessayez demain.`,
-  echec: "La doléance n'a pas pu être enregistrée. Réessayez : elle ne sera jamais enregistrée deux fois.",
+  texte_invalide: "Vérifiez la longueur de votre préoccupation et de la proposition de solution.",
+  cle_invalide: "La préoccupation n'a pas pu être enregistrée. Rechargez la page, puis réessayez.",
+  limite_atteinte: `Vous avez déposé ${LIMITE_PAR_JOUR} préoccupations en 24 heures. Réessayez demain.`,
+  echec: "La préoccupation n'a pas pu être enregistrée. Réessayez : elle ne sera jamais enregistrée deux fois.",
 };
 
 export type DepotDoleance = {

@@ -486,7 +486,7 @@ export async function enregistrerClotureDoleances(saisie: { cloture: string }): 
     .order("cree_le", { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (erreurLecture) return { ok: false, erreur: "Exécutez d'abord la migration 0009 des doléances." };
+  if (erreurLecture) return { ok: false, erreur: "Exécutez d'abord la migration 0009 des préoccupations." };
   if (!manifeste) return { ok: false, erreur: "Le document n'existe pas encore en base." };
   if (new Date(manifeste.doleances_cloture).getTime() === cloture.getTime()) return { ok: true };
 

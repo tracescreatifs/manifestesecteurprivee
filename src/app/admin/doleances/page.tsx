@@ -14,7 +14,7 @@ import type { StatutManifeste } from "@/types/database";
 import { ListeDoleances } from "./liste-doleances";
 import { ThemesDoleances } from "./themes-doleances";
 
-export const metadata: Metadata = { title: "Doléances" };
+export const metadata: Metadata = { title: "Préoccupations" };
 
 /* Ouverture du dépôt, en heure de Dakar et d'Abu Dhabi (D105) */
 function phraseOuverture(statut: StatutManifeste, cloture: string): string {
@@ -25,7 +25,7 @@ function phraseOuverture(statut: StatutManifeste, cloture: string): string {
 }
 
 /*
-  Rubrique Doléances (prompt 09a) : doléances privées déposées par les CEO depuis leur lien,
+  Rubrique Préoccupations (prompt 09a, libellé D151) : doléances privées déposées par les CEO depuis leur lien,
   lues par les admins seuls. La publication anonyme, les soutiens et le classement viendront au prompt 09b.
 */
 export default async function PageDoleances({ searchParams }: { searchParams: Promise<{ onglet?: string; lecture?: string; fiche?: string }> }) {
@@ -37,7 +37,7 @@ export default async function PageDoleances({ searchParams }: { searchParams: Pr
 
   const entete = (description: string | null) => (
     <div>
-      <h2 className="font-titre text-[30px] leading-tight font-light tracking-[-0.01em]">Doléances</h2>
+      <h2 className="font-titre text-[30px] leading-tight font-light tracking-[-0.01em]">Préoccupations</h2>
       <p className="mt-1 max-w-[70ch] text-texte-secondaire">
         Difficultés que les CEO rencontrent dans leur entreprise ou dans le secteur, déposées depuis leur lien, qu&apos;ils
         aient signé ou non. Lues par les admins seulement, jamais par les autres CEO.
@@ -76,16 +76,16 @@ export default async function PageDoleances({ searchParams }: { searchParams: Pr
         {entete(ouverture)}
         <a href="/admin/doleances/export" download className={classesBouton("secondaire")}>
           <Download aria-hidden="true" strokeWidth={1.75} />
-          Exporter les doléances
+          Exporter les préoccupations
         </a>
       </div>
       <Tabs
-        libelle="Rubrique Doléances"
+        libelle="Rubrique Préoccupations"
         actif={actif}
         onglets={[
           {
             cle: "liste",
-            libelle: "Doléances",
+            libelle: "Préoccupations",
             href: "/admin/doleances",
             icone: ListTodo,
             pastille: { nombre: nonLues, variante: "neutre", titre: "Non lues" },
