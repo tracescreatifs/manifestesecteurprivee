@@ -181,7 +181,7 @@ export function TableauCeo({
 
   const messagePour = (ceo: LigneCeo, relance: boolean) =>
     siteUrl
-      ? remplirModele(modele, { prenom: ceo.prenom || ceo.nom, lien: lienPersonnel(siteUrl, ceo.jeton), dateLimite }, relance)
+      ? remplirModele(modele, { prenom: ceo.prenom, nom: ceo.nom, lien: lienPersonnel(siteUrl, ceo.jeton), dateLimite }, relance)
       : "";
 
   const noterEnvoi = (ceo: LigneCeo, relance: boolean) =>
@@ -564,7 +564,7 @@ export function TableauCeo({
           ceo={rappel}
           relance={false}
           titre={`Rappeler la carte d'engagement à ${`${rappel.prenom} ${rappel.nom}`.trim()}`}
-          messageInitial={remplirModele(modeleRappel, { prenom: rappel.prenom || rappel.nom, lien: lienPersonnel(siteUrl, rappel.jeton), dateLimite })}
+          messageInitial={remplirModele(modeleRappel, { prenom: rappel.prenom, nom: rappel.nom, lien: lienPersonnel(siteUrl, rappel.jeton), dateLimite })}
           onFermer={() => setRappel(null)}
           onOuvert={() => setTimeout(() => setRappel(null), 50)}
           onCopie={(ok) => afficher(ok ? "Message copié" : "Copie impossible ici.", !ok)}

@@ -15,7 +15,7 @@ import {
 import { analyserMessage } from "./mise-en-forme";
 
 const LIEN = "https://exemple.sn/s/AbCdEfGhJkMnPqRsTuVw";
-const valeurs = { prenom: "Aminata", lien: LIEN, dateLimite: "2 décembre à 23 h 59" };
+const valeurs = { prenom: "Aminata", nom: "Diop", lien: LIEN, dateLimite: "2 décembre à 23 h 59" };
 
 /* Texte affiché par WhatsApp, avec le style de chaque morceau : [gras] et (italique) */
 const rendu = (message: string) =>
@@ -69,10 +69,10 @@ describe("message WhatsApp", () => {
     );
   });
 
-  it("garde le modèle d'origine du prompt 06.1, sauts de ligne compris", () => {
+  it("garde le modèle d'origine du prompt 06.1, sauts de ligne compris, avec la salutation par le prénom et le nom (D153)", () => {
     expect(MODELE_ORIGINE).toBe(
       [
-        "Bonjour {prenom},",
+        "Bonjour {prenom} {nom},",
         "",
         "Suite au déjeuner du 22 octobre, voici le *Manifeste du secteur privé sénégalais de l'eau et de l'assainissement*, qui sera présenté à Abu Dhabi.",
         "",
@@ -90,11 +90,11 @@ describe("message WhatsApp", () => {
 
   it("remplit le modèle, et met « Petit rappel. » en gras sur sa propre ligne pour une relance", () => {
     const message = remplirModele(MODELE_ORIGINE, valeurs);
-    expect(message.startsWith("Bonjour Aminata,")).toBe(true);
+    expect(message.startsWith("Bonjour Aminata Diop,")).toBe(true);
     expect(message).toContain(`\n${LIEN}\n`);
     expect(message).toContain("*Merci de signer avant le 2 décembre à 23 h 59*");
-    expect(message).not.toMatch(/\{(prenom|lien|date_limite)\}/);
-    expect(remplirModele(MODELE_ORIGINE, valeurs, true).startsWith("*Petit rappel.*\nBonjour Aminata,")).toBe(true);
+    expect(message).not.toMatch(/\{(prenom|nom|lien|date_limite)\}/);
+    expect(remplirModele(MODELE_ORIGINE, valeurs, true).startsWith("*Petit rappel.*\nBonjour Aminata Diop,")).toBe(true);
   });
 
   it("rend le gras, l'italique et le lien en clair comme WhatsApp", () => {
@@ -121,15 +121,47 @@ describe("message WhatsApp", () => {
     expect(neutraliserMiseEnForme("*Awa* _Diop_ ~x~ `y`")).toBe("\u2217Awa\u2217 \u02CDDiop\u02CD \u223Cx\u223C \u02CBy\u02CB");
     const lienAvecMarqueurs = "https://exemple.sn/s/a_b*c";
     const message = remplirModele(MODELE_ORIGINE, { ...valeurs, prenom: "*Awa_", lien: lienAvecMarqueurs });
-    expect(message.startsWith("Bonjour \u2217Awa\u02CD,")).toBe(true);
+    expect(message.startsWith("Bonjour \u2217Awa\u02CD Diop,")).toBe(true);
     expect(message).toContain(lienAvecMarqueurs);
     /* Le prénom piégé ne casse ni le gras ni l'italique du reste du message */
     const lignes = rendu(message).split("\n");
-    expect(lignes[0]).toBe("Bonjour \u2217Awa\u02CD,");
+    expect(lignes[0]).toBe("Bonjour \u2217Awa\u02CD Diop,");
     expect(lignes.at(-1)).toBe("(La Task Force du secteur privé sénégalais de l'eau et de l'assainissement)");
     /* Un « $ » dans une donnée n'est jamais interprété par le remplacement */
     expect(remplirModele("Bonjour {prenom}", { ...valeurs, prenom: "A$&B" })).toBe("Bonjour A$&B");
     expect(messageLienAdmin("invite", "_Fatou_", LIEN).startsWith("Bonjour \u02CDFatou\u02CD,")).toBe(true);
+  });
+
+  it("variable {nom} (D153) : nom de famille, neutralisé comme le prénom, vides retirés sans double espace", () => {
+    const salut = "Bonjour {prenom} {nom},\n\nSuite.";
+    expect(remplirModele(salut, { ...valeurs, prenom: "Babacar", nom: "Ndiaye" })).toBe("Bonjour Babacar Ndiaye,\n\nSuite.");
+    /* Neutralisé comme {prenom} : un nom piégé ne crée ni gras ni italique */
+    expect(remplirModele(salut, { ...valeurs, prenom: "Awa", nom: "*Sall_" })).toBe("Bonjour Awa \u2217Sall\u02CD,\n\nSuite.");
+    expect(rendu(remplirModele("*Bonjour {prenom} {nom}*", { ...valeurs, nom: "_Diop_" }))).toBe("[Bonjour Aminata \u02CDDiop\u02CD]");
+    /* Nom vide, prénom vide, les deux vides (ou faits d'espaces) */
+    expect(remplirModele(salut, { ...valeurs, prenom: "Babacar", nom: "" })).toBe("Bonjour Babacar,\n\nSuite.");
+    expect(remplirModele(salut, { ...valeurs, prenom: "", nom: "Ndiaye" })).toBe("Bonjour Ndiaye,\n\nSuite.");
+    expect(remplirModele(salut, { ...valeurs, prenom: "", nom: "" })).toBe("Bonjour,\n\nSuite.");
+    expect(remplirModele(salut, { ...valeurs, prenom: "  ", nom: " " })).toBe("Bonjour,\n\nSuite.");
+    expect(remplirModele(MODELE_ORIGINE, { ...valeurs, nom: "" }, true).startsWith("*Petit rappel.*\nBonjour Aminata,\n")).toBe(true);
+    /* Ailleurs dans une phrase, en début de ligne ou avant un point */
+    expect(remplirModele("{prenom} {nom} : votre lien.", { ...valeurs, prenom: "", nom: "Ndiaye" })).toBe("Ndiaye : votre lien.");
+    expect(remplirModele("Merci {prenom} {nom}.", { ...valeurs, prenom: "", nom: "" })).toBe("Merci.");
+    expect(remplirModele("Cher {nom} et cher ami", { ...valeurs, nom: "" })).toBe("Cher et cher ami");
+    /* Un « $ » dans le nom n'est jamais interprété */
+    expect(remplirModele("Bonjour {nom}", { ...valeurs, nom: "A$&B" })).toBe("Bonjour A$&B");
+  });
+
+  it("un modèle sans {nom} est rempli comme avant, {lien} et {date_limite} inchangés", () => {
+    const ancien = MODELE_ORIGINE.replace("Bonjour {prenom} {nom},", "Bonjour {prenom},");
+    const message = remplirModele(ancien, valeurs);
+    expect(message.startsWith("Bonjour Aminata,\n")).toBe(true);
+    expect(message).not.toContain("Diop");
+    expect(message).toContain(`\n${LIEN}\n`);
+    expect(message).toContain("*Merci de signer avant le 2 décembre à 23 h 59*");
+    /* Les espaces du modèle autour de la ponctuation (« personnel : ») ne sont jamais touchés */
+    expect(message).toContain("avec ce lien personnel :\n");
+    expect(remplirModele("Bonjour {prenom} ,  à bientôt", valeurs)).toBe("Bonjour Aminata ,  à bientôt");
   });
 
   it("met en forme les autres messages préremplis", () => {

@@ -34,9 +34,12 @@ export function documentGras(n: NomDocument, forme: "le" | "du" | "Le" = "le"): 
 /* Signature de la Task Force, en italique sur sa propre ligne */
 export const SIGNATURE_TASK_FORCE = "_La Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
 
-/* Modèle d'origine (prompt 06.1), identique au seed 0002 (référence du seed, avec le nom d'origine) */
+/*
+  Modèle d'origine (prompt 06.1, texte du seed 0002 avec le nom d'origine). Depuis le prompt 13.2 (D153), il salue par
+  le prénom et le nom : « Bonjour {prenom} {nom}, ». Le modèle enregistré en base n'est pas modifié.
+*/
 export const MODELE_ORIGINE =
-  "Bonjour {prenom},\n\nSuite au déjeuner du 22 octobre, voici le *Manifeste du secteur privé sénégalais de l'eau et de l'assainissement*, qui sera présenté à Abu Dhabi.\n\nVous pouvez le lire, le commenter et le signer en deux minutes, depuis votre téléphone ou votre ordinateur, avec ce lien personnel :\n{lien}\n\n*Merci de signer avant le {date_limite}* pour figurer dans l'exemplaire imprimé pour Abu Dhabi.\n\nUne question ? Répondez simplement à ce message.\n\n_La Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
+  "Bonjour {prenom} {nom},\n\nSuite au déjeuner du 22 octobre, voici le *Manifeste du secteur privé sénégalais de l'eau et de l'assainissement*, qui sera présenté à Abu Dhabi.\n\nVous pouvez le lire, le commenter et le signer en deux minutes, depuis votre téléphone ou votre ordinateur, avec ce lien personnel :\n{lien}\n\n*Merci de signer avant le {date_limite}* pour figurer dans l'exemplaire imprimé pour Abu Dhabi.\n\nUne question ? Répondez simplement à ce message.\n\n_La Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
 
 /* Modèle d'origine avec le nom du document en cours (bouton « Revenir au modèle d'origine » des Réglages) */
 export function modeleOrigine(n: NomDocument = NOM_PAR_DEFAUT): string {
@@ -48,10 +51,11 @@ export function modeleOrigine(n: NomDocument = NOM_PAR_DEFAUT): string {
 
 /*
   Rappel de la carte d'engagement (prompt 11), identique à la valeur par défaut de manifestes.modele_rappel_carte
-  (migration 0013). Sert aussi de repli tant que la migration n'est pas exécutée, et au bouton « Revenir au modèle d'origine ».
+  (migration 0013), sauf la salutation par le prénom et le nom depuis le prompt 13.2 (D153). Sert aussi de repli tant que
+  la migration n'est pas exécutée, et au bouton « Revenir au modèle d'origine ».
 */
 export const MODELE_RAPPEL_CARTE_ORIGINE =
-  "Bonjour {prenom},\n\nMerci d'avoir signé la *Déclaration d'Abu Dhabi*.\n\nPour la compléter, il vous reste à remplir votre carte d'engagement : elle précise les formes de soutien de votre entreprise au programme collectif. C'est rapide, avec votre lien personnel :\n{lien}\n\nJe reste à votre disposition sur ce numéro pour toute question.\n\n_Khadija Sall_\n_Coordinatrice de la Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
+  "Bonjour {prenom} {nom},\n\nMerci d'avoir signé la *Déclaration d'Abu Dhabi*.\n\nPour la compléter, il vous reste à remplir votre carte d'engagement : elle précise les formes de soutien de votre entreprise au programme collectif. C'est rapide, avec votre lien personnel :\n{lien}\n\nJe reste à votre disposition sur ce numéro pour toute question.\n\n_Khadija Sall_\n_Coordinatrice de la Task Force du secteur privé sénégalais de l'eau et de l'assainissement_";
 
 /* Texte ajouté en tête d'une relance, sur sa propre ligne */
 export const PREFIXE_RELANCE = "*Petit rappel.*\n";
@@ -120,14 +124,37 @@ export function lienOuvert(siteUrl: string): string {
   return `${siteUrl}/rejoindre`;
 }
 
+/* Marque provisoire d'un {prenom} ou d'un {nom} vide, retirée avec les espaces qui l'entourent */
+const VIDE = "\u0000";
+
+/*
+  Un {prenom} ou un {nom} vide ne laisse ni double espace, ni espace avant une virgule ou un point, ni espace en début
+  de ligne : « Bonjour {prenom} {nom}, » donne « Bonjour Babacar, » sans nom, « Bonjour, » sans prénom ni nom (D153).
+*/
+function retirerVides(texte: string): string {
+  return texte.replace(/[ \t]*\u0000(?:[ \t]*\u0000)*[ \t]*/g, (morceau: string, position: number, tout: string) => {
+    const avant = tout[position - 1];
+    const apres = tout[position + morceau.length];
+    if (position === 0 || avant === "\n") return "";
+    if (apres === undefined || apres === "\n" || /[,.)]/.test(apres)) return "";
+    return /^[ \t]|[ \t]$/.test(morceau) ? " " : "";
+  });
+}
+
 export function remplirModele(
   modele: string,
-  valeurs: { prenom: string; lien: string; dateLimite: string },
+  valeurs: { prenom: string; nom: string; lien: string; dateLimite: string },
   relance = false,
 ): string {
+  /* Prénom et nom tels qu'enregistrés, chacun pour sa variable ; une valeur vide est retirée proprement */
+  const donnee = (v: string) => {
+    const propre = v.replace(/\u0000/g, "").trim();
+    return propre ? neutraliserMiseEnForme(propre) : VIDE;
+  };
   /* Remplacement par fonction : un « $ » dans une donnée n'est jamais interprété */
-  const texte = modele
-    .replace(/\{prenom\}/g, () => neutraliserMiseEnForme(valeurs.prenom))
+  const texte = retirerVides(
+    modele.replace(/\{prenom\}/g, () => donnee(valeurs.prenom)).replace(/\{nom\}/g, () => donnee(valeurs.nom)),
+  )
     .replace(/\{lien\}/g, () => valeurs.lien)
     .replace(/\{date_limite\}/g, () => neutraliserMiseEnForme(valeurs.dateLimite));
   return relance ? `${PREFIXE_RELANCE}${texte}` : texte;

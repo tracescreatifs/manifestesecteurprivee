@@ -28,7 +28,8 @@ export function OngletMessages({ modele, rappelCarte, dateLimite, siteUrl }: Pro
         titre="Message WhatsApp aux CEO"
         aide={
           <>
-            Variables : <code>{"{prenom}"}</code> (prénom du CEO), <code>{"{lien}"}</code> (son lien personnel, obligatoire)
+            Variables : <code>{"{prenom}"}</code> (prénom du CEO), <code>{"{nom}"}</code> (son nom de famille),{" "}
+            <code>{"{lien}"}</code> (son lien personnel, obligatoire)
             et <code>{"{date_limite}"}</code> (date limite de signature, en heure de Dakar et d&apos;Abu Dhabi). Le message est
             signé par la Task Force du secteur privé sénégalais de l&apos;eau et de l&apos;assainissement. Une relance ajoute
             « Petit rappel. », en gras, sur la première ligne.
@@ -48,7 +49,7 @@ export function OngletMessages({ modele, rappelCarte, dateLimite, siteUrl }: Pro
           aide={
             <>
               Envoyé depuis la fiche d&apos;un CEO qui a signé sans remplir sa carte, avec « Rappeler la carte
-              d&apos;engagement ». Variables : <code>{"{prenom}"}</code>, <code>{"{lien}"}</code> (obligatoire) et{" "}
+              d&apos;engagement ». Variables : <code>{"{prenom}"}</code>, <code>{"{nom}"}</code>, <code>{"{lien}"}</code> (obligatoire) et{" "}
               <code>{"{date_limite}"}</code>.
             </>
           }
@@ -85,6 +86,7 @@ function EditeurModele({ id, titre, aide, modele, origine, dateLimite, siteUrl, 
 
   const apercu = remplirModele(texte, {
     prenom: "Aminata",
+    nom: "Diop",
     lien: lienPersonnel(siteUrl, "exemple"),
     dateLimite,
   });
